@@ -84,7 +84,6 @@ const sketch = (p) => {
   }
 
   p.draw = function () {
-    state.drawCount = 0;
     const world = screenToWorld(p.mouseX, p.mouseY);
     const mouse = getEffectiveMousePosition(
       world,
@@ -219,6 +218,8 @@ const sketch = (p) => {
 
     for (let i = 0; i < wires.length; i++) {
       const conn = wires[i];
+      if (!isOnScreen({ type: "wire", candidate: conn })) continue;
+
       const isContextTarget = contextMenuTarget?.type === "wire" &&
         contextMenuTarget.source.wire.id === conn.wire.id;
       const isEditorTarget = state.wireEditing.target?.type === "wire" &&

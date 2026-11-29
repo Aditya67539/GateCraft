@@ -1,3 +1,4 @@
+import { busMap, nodeMap } from "../input/mouseHandlers.js";
 import { state } from "../state.js";
 
 function getViewportBounds() {
@@ -13,10 +14,22 @@ function getViewportBounds() {
 }
 
 export function isOnScreen({ type, candidate }) {
+  const viewPortBounds = getViewportBounds();
   if (type === "gate") {
     const bounds = candidate.getBounds();
-    return rectRectOverlap(bounds, getViewportBounds());
+    return rectRectOverlap(bounds, viewPortBounds);
   }
+  
+  if (type === "wire") {
+    const { start, waypoints, end } = candidate.getPoints(nodeMap, busMap);
+    const points = [ start, ...waypoints, end ];
+    
+    for (let i = 0; i < points.length - 1; i++) {
+      if (lineRectOverlap({ A: points[i], B: points[i + 1]}, viewPortBounds)) return true;
+    }
+  }
+
+  return false;
 }
 
 export function wouldGateOverlap(candidate, renderNodes, busNodes, excludeId = null) {
@@ -65,5 +78,52 @@ function rectRectOverlap(rectA, rectB) {
     rectA.left   > rectB.right  ||
     rectA.bottom < rectB.top    ||
     rectA.top    > rectB.bottom
+  );
+}
+
+function lineRectOverlap(line, rect) {
+  return (
+    pointInRect(line.A.x, line.A.y, rect) ||
+    pointInRect(line.B.x, line.B.y, rect) ||
+    lineRectIntersect(line, rect)
+  );
+}
+
+function pointInRect(x, y, rect) {
+  return (
+    x >= rect.left   &&
+    x <= rect.right  &&
+    y >= rect.top    &&
+    y <= rect.bottom
+  );
+}
+
+function lineLineIntersect({ A, B }, { C, D }) {
+  const { x: x1, y: y1 } = A;
+  const { x: x2, y: y2 } = B;
+  const { x: x3, y: y3 } = C;
+  const { x: x4, y: y4 } = D;
+
+  const denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+  if (denominator === 0) return false;
+
+  const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator;
+
+  const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denominator;
+
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+
+function lineRectIntersect({ A, B }, { left, right, top, bottom }) {
+  const TL = { x: left,  y: top };
+  const TR = { x: right, y: top };
+  const BR = { x: right, y: bottom };
+  const BL = { x: left,  y: bottom };
+
+  return (
+    lineLineIntersect({ A, B }, { C: TL, D: TR }) ||
+    lineLineIntersect({ A, B }, { C: TR, D: BR }) ||
+    lineLineIntersect({ A, B }, { C: BR, D: BL }) ||
+    lineLineIntersect({ A, B }, { C: BL, D: TL })
   );
 }
