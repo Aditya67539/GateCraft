@@ -78,6 +78,7 @@ const sketch = (p) => {
       circuit, renderNodes, wires, busNodes,
       nodeMap, busMap, wireDependents,
       openLabelEditor: (renderNode) => openLabelEditor(renderNode, p),
+      spatialHashes,
     });
     registerSidebarMenuActions({
       collapsedFolders,
