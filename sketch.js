@@ -43,6 +43,7 @@ import { detectHoveredPort, shouldHighlightPort } from "./interaction/portIntera
 import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js";
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
 import { wouldGateOverlap, wouldBusOverlap, isOnScreen } from "./spatial/spatialUtils.js";
+import { SpatialHash } from "./spatial/SpatialHash.js";
 
 applyTheme(getActiveTheme());
 
@@ -58,6 +59,12 @@ let wireDependents = new Map();
 let gridBuffer;
 let lastZoom = state.camera.zoom;
 
+const gateSpatialHash = new SpatialHash();
+const wireSpatialHash = new SpatialHash();
+const busSpatialHash  = new SpatialHash();
+
+const spatialHashes = { gateSpatialHash, wireSpatialHash, busSpatialHash };
+
 const sketch = (p) => {
   p.setup = function () {
     const cnv = p.createCanvas(WIDTH, HEIGHT);
@@ -65,7 +72,7 @@ const sketch = (p) => {
     const toolbarActions = initToolbar(p, circuit, renderNodes, wires, busNodes);
 
     registerContextMenuListeners();
-    registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents);
+    registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents, spatialHashes);
     registerKeyboardHandlers(p, circuit, renderNodes, wires, toolbarActions);
     registerContextMenuActions({
       circuit, renderNodes, wires, busNodes,

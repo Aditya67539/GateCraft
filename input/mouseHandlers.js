@@ -68,10 +68,12 @@ function cleanupGhostBus() {
 export const nodeMap = new Map();
 export const busMap = new Map();
 
-export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents) {
+export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents, spatialHashes) {
   const canvasHost = document.querySelector(".canvas-host");
   const canvas = canvasHost.querySelector("canvas");
   let rightClicked = false; // used to prevent right click actions from triggering on mouse release
+
+  const { gateSpatialHash, wireSpatialHash, busSpatialHash } = spatialHashes;
 
   p.mousePressed = function (event) {
     rightClicked = false;
