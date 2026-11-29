@@ -89,7 +89,13 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       if (state.isPlacing()) {
         if (state.ghost.node) {
           if (wouldGateOverlap(state.ghost.node, renderNodes, busNodes, null)) return;
-          const placeGateCommand = new PlaceGateCommand(circuit, renderNodes, state.ghost.node, nodeMap);
+          const placeGateCommand = new PlaceGateCommand(
+            circuit,
+            renderNodes,
+            state.ghost.node,
+            nodeMap,
+            gateSpatialHash,
+          );
           performCommand(placeGateCommand);
 
           if (event.shiftKey) {

@@ -17,17 +17,19 @@ import { performCommand } from "./history.js";
 
 /** @implements {Command} */
 export class PlaceGateCommand {
-  constructor(circuit, renderNodes, ghostNode, nodeMap) {
+  constructor(circuit, renderNodes, ghostNode, nodeMap, gateSpatialHash) {
     this.circuit = circuit;
     this.renderNodes = renderNodes;
     this.ghostNode = ghostNode;
     this.nodeMap = nodeMap;
+    this.gateSpatialHash = gateSpatialHash;
   }
 
   do() {
     this.circuit.registerGate(this.ghostNode.gate);
     this.renderNodes.push(this.ghostNode);
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.insert(this.ghostNode, this.ghostNode.getBounds());
     return true;
   }
 
@@ -39,13 +41,14 @@ export class PlaceGateCommand {
     this.renderNodes.splice(nodeIndex, 1);
 
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.remove(this.ghostNode);
   }
 }
 
 
 /** @implements {Command} */
 export class RemoveGateCommand {
-  constructor(renderNodes, wires, circuit, node, nodeMap, busMap, wireDependents) {
+  constructor(renderNodes, wires, circuit, node, nodeMap, busMap, wireDependents, gateSpatialHash) {
     this.renderNodes = renderNodes;
     this.wires = wires;
     this.circuit = circuit;
@@ -53,6 +56,7 @@ export class RemoveGateCommand {
     this.nodeMap = nodeMap;
     this.busMap = busMap;
     this.wireDependents = wireDependents;
+    this.gateSpatialHash = gateSpatialHash;
   }
 
   do() {
@@ -81,6 +85,7 @@ export class RemoveGateCommand {
     this.renderNodes.splice(nodeIndex, 1);
     rebuildNodeMap(this.renderNodes, this.nodeMap);
     this.wiresRemoved = wiresToRemove;
+    this.gateSpatialHash.remove(this.node);
     return true;
   }
 
@@ -110,6 +115,7 @@ export class RemoveGateCommand {
     }
     
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.insert(this.node, this.node.getBounds());
   }
 }
 

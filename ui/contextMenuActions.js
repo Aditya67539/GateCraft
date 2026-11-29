@@ -74,6 +74,7 @@ export function registerContextMenuActions({
           nodeMap,
           busMap,
           wireDependents,
+          gateSpatialHash,
         );
         performCommand(removeGateCommand);
       }
