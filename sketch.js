@@ -137,6 +137,8 @@ const sketch = (p) => {
 
     for (let i = 0; i < busNodes.length; i++) {
       const busNode = busNodes[i];
+      if (!isOnScreen({ type: "bus", candidate: busNode })) continue;
+
       const isContextTarget = contextMenuTarget?.type === "bus" &&
         contextMenuTarget.source.bus.id === busNode.bus.id;
       const isEditorTarget = state.wireEditing.target?.type === "bus" &&

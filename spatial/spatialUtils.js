@@ -20,7 +20,7 @@ export function isOnScreen({ type, candidate }) {
     return rectRectOverlap(bounds, viewPortBounds);
   }
   
-  if (type === "wire") {
+  if (type === "wire" || type === "bus") {
     const { start, waypoints, end } = candidate.getPoints(nodeMap, busMap);
     const points = [ start, ...waypoints, end ];
     
