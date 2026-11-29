@@ -546,23 +546,26 @@ export class RemoveWireCommand {
 
 /** @implements {Command} */
 export class MoveNodeCommand {
-  constructor(node, fromX, fromY, toX, toY) {
+  constructor(node, fromX, fromY, toX, toY, gateSpatialHash) {
     this.node = node;
     this.fromX = fromX;
     this.fromY = fromY;
     this.toX = toX;
     this.toY = toY;
+    this.gateSpatialHash = gateSpatialHash;
   }
 
   do() {
     this.node.x = this.toX;
     this.node.y = this.toY;
+    this.gateSpatialHash.update(this.node, this.node.getBounds());
     return true;
   }
 
   undo() {
     this.node.x = this.fromX;
     this.node.y = this.fromY;
+    this.gateSpatialHash.update(this.node, this.node.getBounds());
   }
 }
 

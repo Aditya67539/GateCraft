@@ -365,6 +365,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
           state.interaction.dragging.originalPos.y,
           state.interaction.target.x,
           state.interaction.target.y,
+          gateSpatialHash,
         );
         performCommand(moveNodeCommand);
       }
