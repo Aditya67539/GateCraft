@@ -159,7 +159,7 @@ const sketch = (p) => {
 
     for (let i = 0; i < renderNodes.length; i++) {
       const node = renderNodes[i];
-      if (!isOnScreen(node)) continue;
+      if (!isOnScreen({ type: "gate", candidate: node })) continue;
 
       let nodeStatus = null;
       const isContextTarget = contextMenuTarget?.type === "gate" &&

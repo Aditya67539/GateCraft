@@ -12,9 +12,11 @@ function getViewportBounds() {
   };
 }
 
-export function isOnScreen(candidate) {
-  const bounds = candidate.getBounds();
-  return rectRectOverlap(bounds, getViewportBounds());
+export function isOnScreen({ type, candidate }) {
+  if (type === "gate") {
+    const bounds = candidate.getBounds();
+    return rectRectOverlap(bounds, getViewportBounds());
+  }
 }
 
 export function wouldGateOverlap(candidate, renderNodes, busNodes, excludeId = null) {
