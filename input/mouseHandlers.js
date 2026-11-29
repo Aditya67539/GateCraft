@@ -25,8 +25,6 @@ import {
   createPrimitiveNode,
   createCompositeNode,
   snapPointToGrid,
-  wouldOverlap,
-  wouldBusOverlap,
 } from "../render/RenderNode.js";
 import {
   MoveNodeCommand,
@@ -47,6 +45,7 @@ import { performCommand } from "../history/history.js";
 import { loadCompositeGate, buildCircuitFromData } from "../persistence.js";
 import { isConnectionPossible } from "../logic/wire.js";
 import { findClosestPort } from "../interaction/portInteraction.js";
+import { wouldGateOverlap, wouldBusOverlap } from "../spatial/spatialUtils.js";
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
 
@@ -87,7 +86,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
     if (p.mouseButton.left) {
       if (state.isPlacing()) {
         if (state.ghost.node) {
-          if (wouldOverlap(state.ghost.node, renderNodes, busNodes, null)) return;
+          if (wouldGateOverlap(state.ghost.node, renderNodes, busNodes, null)) return;
           const placeGateCommand = new PlaceGateCommand(circuit, renderNodes, state.ghost.node, nodeMap);
           performCommand(placeGateCommand);
 
@@ -342,7 +341,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
     if (rightClicked) return;
     if (state.interaction.dragging.active) {
       if (
-        wouldOverlap(
+        wouldGateOverlap(
           state.interaction.target,
           renderNodes,
           busNodes,

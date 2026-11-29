@@ -34,7 +34,7 @@ import {
 import { initToolbar, refreshCompositeSection, collapsedFolders } from "./ui/toolbar.js";
 import { getActiveTheme, applyTheme } from "./render/theme.js";
 import { CircuitBuilder } from "./logic/CircuitBuilder.js";
-import { snapPointToGrid, wouldBusOverlap, wouldOverlap } from "./render/RenderNode.js";
+import { snapPointToGrid } from "./render/RenderNode.js";
 import { registerKeyboardHandlers } from "./input/keyboardHandlers.js";
 import { drawMinimap } from "./render/minimap.js";
 import { getGhostWireEndPoint, projectPointOntoSegment, isNearPoint } from "./render/wireGeometry.js";
@@ -42,6 +42,7 @@ import { isConnectionPossible } from "./logic/wire.js";
 import { detectHoveredPort, shouldHighlightPort } from "./interaction/portInteraction.js";
 import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js";
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
+import { wouldGateOverlap, wouldBusOverlap } from "./spatial/spatialUtils.js";
 
 applyTheme(getActiveTheme());
 
@@ -162,7 +163,7 @@ const sketch = (p) => {
         contextMenuTarget.source.gate.id === node.gate.id;
       if (state.interaction.target && node === state.interaction.target) {
         // Actively dragging — show overlap feedback
-        nodeStatus = wouldOverlap(state.interaction.target, renderNodes, busNodes, state.interaction.target.gate.id)
+        nodeStatus = wouldGateOverlap(state.interaction.target, renderNodes, busNodes, state.interaction.target.gate.id)
           ? "invalid"
           : "selected";
       } else if (
@@ -277,7 +278,7 @@ const sketch = (p) => {
       if (state.ghost.node) {
         state.ghost.node.x = x;
         state.ghost.node.y = y;
-        let status = wouldOverlap(state.ghost.node, renderNodes, busNodes)
+        let status = wouldGateOverlap(state.ghost.node, renderNodes, busNodes)
           ? "invalid"
           : "valid";
         
