@@ -1,3 +1,22 @@
+import { state } from "../state.js";
+
+function getViewportBounds() {
+  const left = -state.camera.x / state.camera.zoom;
+  const top  = -state.camera.y / state.camera.zoom;
+  
+  return {
+    left,
+    top,
+    right:  left + window.innerWidth  / state.camera.zoom,
+    bottom: top  + window.innerHeight / state.camera.zoom,
+  };
+}
+
+export function isOnScreen(candidate) {
+  const bounds = candidate.getBounds();
+  return rectRectOverlap(bounds, getViewportBounds());
+}
+
 export function wouldGateOverlap(candidate, renderNodes, busNodes, excludeId = null) {
   let boundsA = candidate.getBounds();
 

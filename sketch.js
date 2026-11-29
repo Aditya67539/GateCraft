@@ -42,7 +42,7 @@ import { isConnectionPossible } from "./logic/wire.js";
 import { detectHoveredPort, shouldHighlightPort } from "./interaction/portInteraction.js";
 import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js";
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
-import { wouldGateOverlap, wouldBusOverlap } from "./spatial/spatialUtils.js";
+import { wouldGateOverlap, wouldBusOverlap, isOnScreen } from "./spatial/spatialUtils.js";
 
 applyTheme(getActiveTheme());
 
@@ -84,6 +84,7 @@ const sketch = (p) => {
   }
 
   p.draw = function () {
+    state.drawCount = 0;
     const world = screenToWorld(p.mouseX, p.mouseY);
     const mouse = getEffectiveMousePosition(
       world,
@@ -158,6 +159,8 @@ const sketch = (p) => {
 
     for (let i = 0; i < renderNodes.length; i++) {
       const node = renderNodes[i];
+      if (!isOnScreen(node)) continue;
+
       let nodeStatus = null;
       const isContextTarget = contextMenuTarget?.type === "gate" &&
         contextMenuTarget.source.gate.id === node.gate.id;
