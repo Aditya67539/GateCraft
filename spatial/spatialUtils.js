@@ -127,3 +127,13 @@ function lineRectIntersect({ A, B }, { left, right, top, bottom }) {
     lineLineIntersect({ A, B }, { C: BL, D: TL })
   );
 }
+
+export function getAABB(start, end, thickness = 0) {
+  const padding = thickness / 2;
+  return {
+    left:   Math.min(start.x, end.x) - padding,
+    right:  Math.max(start.x, end.x) + padding,
+    top:    Math.min(start.y, end.y) - padding,
+    bottom: Math.max(start.y, end.y) + padding,
+  };
+}
