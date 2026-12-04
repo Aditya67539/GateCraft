@@ -1,4 +1,5 @@
 import { SPATIAL_HASH_CELL_SIZE } from "../constants.js";
+import { buildSegmentEntries } from "./spatialUtils.js";
 
 export class SpatialHash {
   constructor(cellSize = SPATIAL_HASH_CELL_SIZE) {
@@ -84,5 +85,37 @@ export class SpatialHash {
       }
     }
     return results;
+  }
+}
+
+
+export class ConnectionHash {
+  constructor(spatialHash) {
+    this.hash = spatialHash;
+    this.entriesByOwner = new Map();
+  }
+
+  add(owner, nodeMap, busMap, thickness) {
+    this.removeOwner(owner);
+    const entries = buildSegmentEntries(owner, nodeMap, busMap, thickness);
+    for (const e of entries) this.hash.insert(e, e.bounds);
+    this.entriesByOwner.set(owner, entries);
+  }
+
+  removeOwner(owner) {
+    const entries = this.entriesByOwner.get(owner);
+    if (!entries) return;
+    for (const e of entries) this.hash.remove(e);
+    this.entriesByOwner.delete(owner);
+  }
+
+  queryOwner(bounds) {
+    const owners = new Set();
+    for (const e of this.hash.query(bounds)) owners.add(e.owner);
+    return owners;
+  }
+
+  queryEntries(bounds) {
+    return this.hash.query(bounds);
   }
 }

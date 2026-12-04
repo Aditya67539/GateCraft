@@ -60,7 +60,7 @@ let gridBuffer;
 let lastZoom = state.camera.zoom;
 
 const gateSpatialHash = new SpatialHash();
-const wireSpatialHash = new SpatialHash();
+const wireSpatialHash = new ConnectionHash(new SpatialHash());
 const busSpatialHash  = new SpatialHash();
 
 const spatialHashes = { gateSpatialHash, wireSpatialHash, busSpatialHash };
