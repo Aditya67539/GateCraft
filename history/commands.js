@@ -1,3 +1,4 @@
+import { WIRE_THICKNESS } from "../constants.js";
 import { rebuildBusMap } from "../render/BusNode.js";
 import { rebuildNodeMap } from "../render/RenderNode.js";
 import { BusConnectionView, GateConnectionView, getTapPointFromElement } from "../render/wireGeometry.js";
@@ -203,7 +204,21 @@ export class RemoveBusCommand {
 
 /** @implements {Command} */
 export class GateConnectionCommand {
-  constructor(circuit, fromGate, toGate, inputIndex, outputIndex, ghostWire, wires, wireDependents, isWireBranch = false, source = null) {
+  constructor(
+    circuit,
+    fromGate,
+    toGate,
+    inputIndex,
+    outputIndex,
+    ghostWire,
+    wires,
+    wireDependents,
+    wireSpatialHash,
+    nodeMap,
+    busMap,
+    isWireBranch = false,
+    source = null,
+  ) {
     this.circuit = circuit;
     this.fromGate = fromGate;
     this.toGate = toGate;
@@ -213,6 +228,9 @@ export class GateConnectionCommand {
     this.wires = wires;
     this.wireDependents = wireDependents;
     this.isWireBranch = isWireBranch;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
     this.source = source;
     this.connection = null;
   }
@@ -243,6 +261,7 @@ export class GateConnectionCommand {
       }
       this.wireDependents.get(this.source.conn).add(this.connection);
     }
+    this.wireSpatialHash.add(this.connection, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
@@ -252,13 +271,29 @@ export class GateConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
+    this.wireSpatialHash.removeOwner(this.connection);
   }
 }
 
 
 /** @implements {Command} */
 export class BusConnectionCommand {
-  constructor(circuit, gate, bus, ghostWire, wires, direction, index, tapRef, wireDependents, isWireBranch = false, source = null) {
+  constructor(
+    circuit,
+    gate,
+    bus,
+    ghostWire,
+    wires,
+    direction,
+    index,
+    tapRef,
+    wireDependents,
+    wireSpatialHash,
+    nodeMap,
+    busMap,
+    isWireBranch = false,
+    source = null,
+  ) {
     this.circuit = circuit;
     this.gate = gate;
     this.bus = bus;
@@ -268,6 +303,9 @@ export class BusConnectionCommand {
     this.index = index;
     this.tapRef = tapRef;
     this.wireDependents = wireDependents;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
     this.isWireBranch = isWireBranch;
     this.source = source;
     this.connection = null;
@@ -313,6 +351,7 @@ export class BusConnectionCommand {
       }
       this.wireDependents.get(this.source.conn).add(this.connection);
     }
+    this.wireSpatialHash.add(this.connection, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
@@ -322,11 +361,22 @@ export class BusConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
+    this.wireSpatialHash.removeOwner(this.connection);
   }
 }
 
 
-export function buildConnectionCommand(originInfo, destinationInfo, circuit, wires, wireDependents, ghostWire) {
+export function buildConnectionCommand(
+  originInfo,
+  destinationInfo,
+  circuit,
+  wires,
+  wireDependents,
+  ghostWire,
+  wireSpatialHash,
+  nodeMap,
+  busMap,
+) {
   const { originType, origin } = originInfo;
   const { destinationType, destination } = destinationInfo;
 
@@ -347,6 +397,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         ghostWire,
         wires,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     } 
     
@@ -363,6 +416,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         outputIndex,
         destination.tapRef,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     }
   }
@@ -383,6 +439,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         inputIndex,
         origin.tapRef,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     }
   }
@@ -405,6 +464,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
           ghostWire,
           wires,
           wireDependents,
+          wireSpatialHash,
+          nodeMap,
+          busMap,
           true,
           origin,
         );
@@ -423,6 +485,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
           outputIndex,
           destination.tapRef,
           wireDependents,
+          wireSpatialHash,
+          nodeMap,
+          busMap,
           true,
           origin,
         );
@@ -447,6 +512,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             ghostWire,
             wires,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );
@@ -465,6 +533,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             outputIndex,
             destination.tapRef,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );
@@ -487,6 +558,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             inputIndex,
             origin.tapRef,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );

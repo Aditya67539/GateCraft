@@ -168,6 +168,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
               wires,
               wireDependents,
               state.ghost.wire,
+              wireSpatialHash,
+              nodeMap,
+              busMap,
             );
             if (connectionCommand) {
               performCommand(connectionCommand);
