@@ -13,6 +13,21 @@ class Connection {
   getPoints(nodeMap, busMap) {
     throw new Error("abstract");
   }
+
+  getSegments(nodeMap, busMap) {
+    const { start, waypoints, end } = this.getPoints(nodeMap, busMap);
+    const points = [ start, ...waypoints, end ];
+    const segments = [];
+
+    for (let i = 0; i < points.length - 1; i++) {
+      segments.push({
+        index: i,
+        start: points[i],
+        end  : points[i + 1],
+      });
+    }
+    return segments;
+  }
 }
 
 export class GateConnectionView extends Connection {
