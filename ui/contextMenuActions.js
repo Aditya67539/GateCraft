@@ -50,6 +50,7 @@ export function registerContextMenuActions({
           wires,
           target.source,
           wireDependents,
+          wireSpatialHash,
           nodeMap,
           busMap,
         );

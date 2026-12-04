@@ -575,11 +575,12 @@ export function buildConnectionCommand(
 
 /** @implements {Command} */
 export class RemoveWireCommand {
-  constructor(circuit, wires, wireInfo, wireDependents, nodeMap, busMap) {
+  constructor(circuit, wires, wireInfo, wireDependents, wireSpatialHash, nodeMap, busMap) {
     this.circuit = circuit;
     this.wires = wires;
     this.wireInfo = wireInfo;
     this.wireDependents = wireDependents;
+    this.wireSpatialHash = wireSpatialHash;
     this.nodeMap = nodeMap;
     this.busMap = busMap;
   }
@@ -596,6 +597,7 @@ export class RemoveWireCommand {
     this.wireDependents.delete(this.wireInfo);
     this.circuit.removeWire(this.wireInfo.wire);
     this.wires.splice(this.wires.indexOf(this.wireInfo), 1);
+    this.wireSpatialHash.removeOwner(this.wireInfo);
     return true;
   }
 
@@ -614,6 +616,7 @@ export class RemoveWireCommand {
     this.wireDependents.set(this.wireInfo, new Set());
 
     restoreDependents(this.wireInfo, this.childrenSnapshot, this.wireDependents);
+    this.wireSpatialHash.add(this.wireInfo, this.nodeMap, this.busMap, WIRE_THICKNESS);
   }
 }
 
