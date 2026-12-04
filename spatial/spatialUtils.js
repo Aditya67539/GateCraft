@@ -137,3 +137,17 @@ export function getAABB(start, end, thickness = 0) {
     bottom: Math.max(start.y, end.y) + padding,
   };
 }
+
+export function buildSegmentEntries(owner, nodeMap, busMap, thickness = 0) {
+  const segments = owner.getSegments(nodeMap, busMap);
+  const segmentEntries = [];
+
+  for (const segment of segments) {
+    segmentEntries.push({
+      owner,
+      segment,
+      bounds: getAABB(segment.start, segment.end, thickness),
+    });
+  }
+  return segmentEntries;
+}
