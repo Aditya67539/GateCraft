@@ -1,7 +1,7 @@
 import { busMap, nodeMap } from "../input/mouseHandlers.js";
 import { state } from "../state.js";
 
-function getViewportBounds() {
+export function getViewportBounds() {
   const left = -state.camera.x / state.camera.zoom;
   const top  = -state.camera.y / state.camera.zoom;
   
