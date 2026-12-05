@@ -4,8 +4,8 @@ import { dist } from "../render/wireGeometry.js";
 
 export function detectHoveredPort(mouse, renderNodes, p) {
   let isHoveringPort = false;
-  for (let i = 0; i < renderNodes.length; i++) {
-    const gate = renderNodes[i].gate;
+  for (const node of renderNodes) {
+    const gate = node.gate;
     const totalInputs  = gate.inputCount;
     const totalOutputs = gate.outputCount;
 
@@ -13,14 +13,14 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       mouse.x,
       mouse.y,
       totalInputs,
-      (j, n) => renderNodes[i].getInputPortPositionByIndex(j, n),
+      (j, n) => node.getInputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
 
     if (closestInputPort) {
       const j = closestInputPort.index;
       isHoveringPort = true;
-      state.ui.tooltip.node = renderNodes[i];
+      state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestInputPort.position;
 
@@ -49,14 +49,14 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       mouse.x,
       mouse.y,
       totalOutputs,
-      (j, n) => renderNodes[i].getOutputPortPositionByIndex(j, n),
+      (j, n) => node.getOutputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
 
     if (closestOutputPort) {
       const j = closestOutputPort.index;
       isHoveringPort = true;
-      state.ui.tooltip.node = renderNodes[i];
+      state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestOutputPort.position;
 
