@@ -210,7 +210,8 @@ const sketch = (p) => {
       );
     }
 
-    const hoveredWire = getWireAtPoint(mouse.x, mouse.y, wires, nodeMap, busMap);
+    const nearbyWires = wireSpatialHash.queryOwner(getCursorBounds(mouse.x, mouse.y));
+    const hoveredWire = getWireAtPoint(mouse.x, mouse.y, nearbyWires, nodeMap, busMap);
     validConnection = false;
     if (hoveredWire) {
       if (state.interaction.wireCreation) {
