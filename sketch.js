@@ -227,8 +227,8 @@ const sketch = (p) => {
       }
     }
 
-    for (let i = 0; i < wires.length; i++) {
-      const conn = wires[i];
+    const visibleWires = wireSpatialHash.queryOwner(getViewportBounds());
+    for (const conn of visibleWires) {
       if (!isOnScreen({ type: "wire", candidate: conn })) continue;
 
       const isContextTarget = contextMenuTarget?.type === "wire" &&
