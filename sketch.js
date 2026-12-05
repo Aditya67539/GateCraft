@@ -42,7 +42,7 @@ import { isConnectionPossible } from "./logic/wire.js";
 import { detectHoveredPort, shouldHighlightPort } from "./interaction/portInteraction.js";
 import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js";
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
-import { wouldGateOverlap, wouldBusOverlap, isOnScreen, getViewportBounds } from "./spatial/spatialUtils.js";
+import { wouldGateOverlap, wouldBusOverlap, isOnScreen, getViewportBounds, getCursorBounds } from "./spatial/spatialUtils.js";
 import { SpatialHash, ConnectionHash } from "./spatial/SpatialHash.js";
 
 applyTheme(getActiveTheme());
@@ -164,7 +164,8 @@ const sketch = (p) => {
     }
 
     // ── Detect hovered port for tooltip ──────────────────────
-    detectHoveredPort(mouse, renderNodes, p);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(mouse.x, mouse.y));
+    detectHoveredPort(mouse, nearbyNodes, p);
 
     const visibleNodes = gateSpatialHash.query(getViewportBounds());
     for (const node of visibleNodes) {
