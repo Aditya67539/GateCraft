@@ -13,6 +13,15 @@ export function getViewportBounds() {
   };
 }
 
+export function getCursorBounds(x, y) {
+  return {
+    left:   x,
+    right:  x,
+    top:    y,
+    bottom: y,
+  }
+}
+
 export function isOnScreen({ type, candidate }) {
   const viewPortBounds = getViewportBounds();
   if (type === "gate") {
