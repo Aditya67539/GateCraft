@@ -82,6 +82,8 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
 
     const world = screenToWorld(p.mouseX, p.mouseY);
     const nearbyNodes = gateSpatialHash.query(getCursorBounds(world.x, world.y));
+    const nearByWires = wireSpatialHash.query(getCursorBounds(world.x, world.y));
+
     state.interaction.target = null;
     if (!state.isInteractionBlocked()) {
       for (const node of nearbyNodes) {
@@ -151,9 +153,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
           const endPointInfo = findWireEndpoint(
             endPoint.x,
             endPoint.y,
-            renderNodes,
+            nearbyNodes,
             busNodes,
-            wires,
+            nearByWires,
             nodeMap,
             busMap,
             neededRole(state.interaction.wireCreation),
@@ -211,9 +213,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
             state.interaction.wireCreation = findWireEndpoint(
               world.x,
               world.y,
-              renderNodes,
+              nearbyNodes,
               busNodes,
-              wires,
+              nearByWires,
               nodeMap,
               busMap,
               ROLE.ANY,
