@@ -170,16 +170,12 @@ const sketch = (p) => {
     const visibleNodes = gateSpatialHash.query(getViewportBounds());
     for (const node of visibleNodes) {
       if (!isOnScreen({ type: "gate", candidate: node })) continue;
+      if (node.gate.id === state.interaction.target?.gate.id) continue;
 
       let nodeStatus = null;
       const isContextTarget = contextMenuTarget?.type === "gate" &&
         contextMenuTarget.source.gate.id === node.gate.id;
-      if (state.interaction.target && node === state.interaction.target) {
-        // Actively dragging — show overlap feedback
-        nodeStatus = wouldGateOverlap(state.interaction.target, renderNodes, busNodes, state.interaction.target.gate.id)
-          ? "invalid"
-          : "selected";
-      } else if (
+      if (
         (state.selectedNode && node === state.selectedNode) ||
         isContextTarget
       ) {
@@ -249,6 +245,20 @@ const sketch = (p) => {
         !state.ui.labelEditing
       );
       drawWire(conn, nodeMap, busMap, p, highlighted);
+    }
+
+    if (state.interaction.target) {
+      // Actively dragging — show overlap feedback
+      const nodeStatus = wouldGateOverlap(state.interaction.target, renderNodes, busNodes, state.interaction.target.gate.id)
+        ? "invalid"
+        : "selected";
+      drawGate(
+        state.interaction.target, p, theme,
+        {
+          status: nodeStatus,
+          interactionBlocked: state.isInteractionBlocked(),
+        }
+      );
     }
 
     if (state.wireEditing.active) {
