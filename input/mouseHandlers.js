@@ -10,6 +10,7 @@ import {
   WAYPOINT_DETECTION_THRESHOLD,
   WIRE_DETECTION_THRESHOLD,
   ROLE,
+  BUS_DETECTION_THRESHOLD,
 } from "../constants.js";
 import {
   setCustomWaypoints,
@@ -499,15 +500,15 @@ function findNearInput(mx, my, renderNodes) {
 }
 
 export function findNearBus(mx, my, busNodes, nodeMap, busMap) {
-  for (let i = 0; i < busNodes.length; i++) {
-    const { start, waypoints, end } = busNodes[i].getPoints();
-    const points = [start, ...waypoints, end];
+  for (const busNode of busNodes) {
+    const { start, waypoints, end } = busNode.getPoints();
+    const points = [ start, ...waypoints, end ];
 
     for (let j = 0; j < points.length - 1; j++) {
-      if (isOnLineSegment(points[j], points[j + 1], { x: mx, y: my }, 15)) {
+      if (isOnLineSegment(points[j], points[j + 1], { x: mx, y: my }, BUS_DETECTION_THRESHOLD)) {
         return {
-          busNode: busNodes[i],
-          tapRef: getPointRefFromElement(busNodes[i], mx, my, nodeMap, busMap),
+          busNode,
+          tapRef: getPointRefFromElement(busNode, mx, my, nodeMap, busMap),
         };
       }
     }
