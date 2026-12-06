@@ -94,7 +94,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
     if (p.mouseButton.left) {
       if (state.isPlacing()) {
         if (state.ghost.node) {
-          if (wouldGateOverlap(state.ghost.node, renderNodes, busNodes, null)) return;
+          if (wouldGateOverlap(state.ghost.node, nearbyNodes, busNodes, null)) return;
           const placeGateCommand = new PlaceGateCommand(
             circuit,
             renderNodes,
@@ -122,14 +122,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
           }
         } else if (state.ghost.bus) {
           if (!state.ghost.bus.startPointPlaced && !state.ghost.bus.endPointPlaced) {
-            if (wouldBusOverlap(state.ghost.bus, renderNodes, busNodes)) return;
+            if (wouldBusOverlap(state.ghost.bus, nearbyNodes, busNodes)) return;
             state.ghost.bus.startPointPlaced = true;
             const startPoint = state.ghost.bus.startPoint;
             const { waypoints, cleanup } = setCustomWaypoints(p, startPoint);
             state.ghost.bus.waypoints = waypoints;
             state.ghost.busCleanup = cleanup;
           } else if (state.ghost.bus.startPointPlaced && !state.ghost.bus.endPointPlaced) {
-            if (wouldBusOverlap(state.ghost.bus, renderNodes, busNodes)) return;
+            if (wouldBusOverlap(state.ghost.bus, nearbyNodes, busNodes)) return;
             const placeBusCommand = new PlaceBusCommand(circuit, busNodes, state.ghost.bus, busMap);
             performCommand(placeBusCommand);
 
@@ -355,11 +355,15 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
 
   p.mouseReleased = function () {
     if (rightClicked) return;
+
+    const world = screenToWorld(p.mouseX, p.mouseY);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(world.x, world.y));
+
     if (state.interaction.dragging.active) {
       if (
         wouldGateOverlap(
           state.interaction.target,
-          renderNodes,
+          nearbyNodes,
           busNodes,
           state.interaction.target.gate.id
         )
