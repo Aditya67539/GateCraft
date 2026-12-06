@@ -469,31 +469,31 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
 }
 
 function findNearOutput(mx, my, renderNodes) {
-  for (let i = 0; i < renderNodes.length; i++) {
-    const gate = renderNodes[i].gate;
+  for (const node of renderNodes) {
+    const gate = node.gate;
     if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.type === "output") continue;
     const hit = findClosestPort(
       mx, my,
       gate.outputCount,
-      (j, n) => renderNodes[i].getOutputPortPositionByIndex(j, n),
+      (j, n) => node.getOutputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
-    if (hit) return { fromNode: renderNodes[i], fromOutputIndex: hit.index };
+    if (hit) return { fromNode: node, fromOutputIndex: hit.index };
   }
   return null;
 }
 
 function findNearInput(mx, my, renderNodes) {
-  for (let i = 0; i < renderNodes.length; i++) {
-    const gate = renderNodes[i].gate;
+  for (const node of renderNodes) {
+    const gate = node.gate;
     if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.type === "input") continue;
     const hit = findClosestPort(
       mx, my,
       gate.inputCount,
-      (j, n) => renderNodes[i].getInputPortPositionByIndex(j, n),
+      (j, n) => node.getInputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
-    if (hit) return { toNode: renderNodes[i], index: hit.index };
+    if (hit) return { toNode: node, index: hit.index };
   }
   return null;
 }
