@@ -131,14 +131,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
           }
         } else if (state.ghost.bus) {
           if (!state.ghost.bus.startPointPlaced && !state.ghost.bus.endPointPlaced) {
-            if (wouldBusOverlap(state.ghost.bus, nearbyNodes, busNodes)) return;
+            if (wouldBusOverlap(state.ghost.bus, renderNodes, busNodes)) return;
             state.ghost.bus.startPointPlaced = true;
             const startPoint = state.ghost.bus.startPoint;
             const { waypoints, cleanup } = setCustomWaypoints(p, startPoint);
             state.ghost.bus.waypoints = waypoints;
             state.ghost.busCleanup = cleanup;
           } else if (state.ghost.bus.startPointPlaced && !state.ghost.bus.endPointPlaced) {
-            if (wouldBusOverlap(state.ghost.bus, nearbyNodes, busNodes)) return;
+            if (wouldBusOverlap(state.ghost.bus, renderNodes, busNodes)) return;
             const placeBusCommand = new PlaceBusCommand(circuit, busNodes, state.ghost.bus, busMap);
             performCommand(placeBusCommand);
 

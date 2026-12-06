@@ -333,7 +333,7 @@ const sketch = (p) => {
             useSnap,
           );
         }
-        let status = wouldBusOverlap(state.ghost.bus, nearbyNodes, busNodes)
+        let status = wouldBusOverlap(state.ghost.bus, renderNodes, busNodes)
           ? "invalid"
           : "valid";
         
