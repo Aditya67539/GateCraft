@@ -96,20 +96,20 @@ export class ConnectionHash {
   }
 
   add(owner, nodeMap, busMap, thickness) {
-    this.removeOwner(owner);
+    this.remove(owner);
     const entries = buildSegmentEntries(owner, nodeMap, busMap, thickness);
     for (const e of entries) this.hash.insert(e, e.bounds);
     this.entriesByOwner.set(owner, entries);
   }
 
-  removeOwner(owner) {
+  remove(owner) {
     const entries = this.entriesByOwner.get(owner);
     if (!entries) return;
     for (const e of entries) this.hash.remove(e);
     this.entriesByOwner.delete(owner);
   }
 
-  queryOwner(bounds) {
+  query(bounds) {
     const owners = new Set();
     for (const e of this.hash.query(bounds)) owners.add(e.owner);
     return owners;

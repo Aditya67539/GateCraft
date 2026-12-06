@@ -206,7 +206,7 @@ const sketch = (p) => {
       );
     }
 
-    const nearbyWires = wireSpatialHash.queryOwner(getCursorBounds(mouse.x, mouse.y));
+    const nearbyWires = wireSpatialHash.query(getCursorBounds(mouse.x, mouse.y));
     const hoveredWire = getWireAtPoint(mouse.x, mouse.y, nearbyWires, nodeMap, busMap);
     validConnection = false;
     if (hoveredWire) {
@@ -224,7 +224,7 @@ const sketch = (p) => {
       }
     }
 
-    const visibleWires = wireSpatialHash.queryOwner(getViewportBounds());
+    const visibleWires = wireSpatialHash.query(getViewportBounds());
     for (const conn of visibleWires) {
       if (!isOnScreen({ type: "wire", candidate: conn })) continue;
 
