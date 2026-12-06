@@ -304,9 +304,8 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       const clientY = rect.top + (p.mouseY / p.height) * rect.height;
 
       // 1. Check for input/output gates
-      const target = renderNodes.find(n => n.containsPoint(world.x, world.y));
-      if (target) {
-        showMenu("gate-context-menu", clientX, clientY, { type: "gate", source: target }, {
+      if (state.interaction.target) {
+        showMenu("gate-context-menu", clientX, clientY, { type: "gate", source: state.interaction.target}, {
           onBeforeShow: (t) => {
             const labelBtnDiv = document.getElementById("label-btn-div");
             labelBtnDiv.innerHTML = t.source.gate.label ? "Edit Label" : "Add Label";
