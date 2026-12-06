@@ -109,6 +109,11 @@ export class ConnectionHash {
     this.entriesByOwner.delete(owner);
   }
 
+  update(owner, nodeMap, busMap, thickness) {
+    this.remove(owner);
+    this.add(owner, nodeMap, busMap, thickness);
+  }
+
   query(bounds) {
     const owners = new Set();
     for (const e of this.hash.query(bounds)) owners.add(e.owner);
