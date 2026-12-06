@@ -200,7 +200,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
               const index = state.wireEditing.waypoint.insert.index;
               const newWaypoint = state.wireEditing.waypoint.insert.point;
 
-              const addWaypointCommand = new AddWaypointCommand(source, index, newWaypoint);
+              const addWaypointCommand = new AddWaypointCommand(
+                source,
+                index,
+                newWaypoint,
+                wireSpatialHash,
+                nodeMap,
+                busMap,
+              );
               addWaypointCommand.do();
               state.wireEditing.waypoint.insert.pendingCommand = addWaypointCommand;
               state.wireEditing.waypoint.move.index = index;

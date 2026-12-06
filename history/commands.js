@@ -700,10 +700,13 @@ export class ChangeWaypointCommand {
 
 /** @implements {Command} */
 export class AddWaypointCommand {
-  constructor(source, index, newWaypointPosition) {
+  constructor(source, index, newWaypointPosition, wireSpatialHash, nodeMap, busMap) {
     this.source = source;
     this.index = index;
     this.newWaypointPosition = newWaypointPosition;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
   }
 
   do() {
@@ -712,11 +715,13 @@ export class AddWaypointCommand {
       this.newWaypointPosition,
       ...this.source.waypoints.slice(this.index),
     ];
+    this.wireSpatialHash.update(this.source, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
   undo() {
     this.source.waypoints.splice(this.index, 1);
+    this.wireSpatialHash.update(this.source, this.nodeMap, this.busMap, WIRE_THICKNESS);
   }
 }
 
