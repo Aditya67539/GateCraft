@@ -271,7 +271,7 @@ export class GateConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
-    this.wireSpatialHash.removeOwner(this.connection);
+    this.wireSpatialHash.remove(this.connection);
   }
 }
 
@@ -361,7 +361,7 @@ export class BusConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
-    this.wireSpatialHash.removeOwner(this.connection);
+    this.wireSpatialHash.remove(this.connection);
   }
 }
 
@@ -597,7 +597,7 @@ export class RemoveWireCommand {
     this.wireDependents.delete(this.wireInfo);
     this.circuit.removeWire(this.wireInfo.wire);
     this.wires.splice(this.wires.indexOf(this.wireInfo), 1);
-    this.wireSpatialHash.removeOwner(this.wireInfo);
+    this.wireSpatialHash.remove(this.wireInfo);
     return true;
   }
 
