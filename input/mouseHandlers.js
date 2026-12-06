@@ -45,7 +45,7 @@ import { performCommand } from "../history/history.js";
 import { loadCompositeGate, buildCircuitFromData } from "../persistence.js";
 import { isConnectionPossible } from "../logic/wire.js";
 import { findClosestPort } from "../interaction/portInteraction.js";
-import { wouldGateOverlap, wouldBusOverlap } from "../spatial/spatialUtils.js";
+import { wouldGateOverlap, wouldBusOverlap, getCursorBounds } from "../spatial/spatialUtils.js";
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
 
@@ -80,10 +80,16 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
     if (state.ui.labelEditing) return;
 
     const world = screenToWorld(p.mouseX, p.mouseY);
-    state.interaction.target = !state.isInteractionBlocked()
-      ? renderNodes.find(n => n.containsPoint(world.x, world.y))
-      : null;
-    bringToFront(renderNodes, state.interaction.target);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(world.x, world.y));
+    state.interaction.target = null;
+    if (!state.isInteractionBlocked()) {
+      for (const node of nearbyNodes) {
+        if (node.containsPoint(world.x, world.y)) {
+          state.interaction.target = node;
+        }
+      }
+    }
+
 
     if (p.mouseButton.left) {
       if (state.isPlacing()) {
@@ -658,13 +664,6 @@ export function getEffectiveMousePosition(
     }
   }
   return effectiveMousePosition;
-}
-
-function bringToFront(renderNodes, node) {
-  const idx = renderNodes.indexOf(node);
-  if (idx === -1) return;
-  renderNodes.splice(idx, 1);
-  renderNodes.push(node);
 }
 
 /**
