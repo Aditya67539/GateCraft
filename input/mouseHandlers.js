@@ -407,6 +407,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
         state.wireEditing.waypoint.move.snapshot,
         state.wireEditing.target.source,
         state.wireEditing.waypoint.move.index,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
       if (state.wireEditing.waypoint.insert.pendingCommand) {
         const compositeCommand = new CompositeCommand(

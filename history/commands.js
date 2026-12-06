@@ -678,22 +678,28 @@ export class PlaceBusCommand {
 
 /** @implements {Command} */
 export class ChangeWaypointCommand {
-  constructor(waypointSnapshot, sourceWire, waypointIndex) {
+  constructor(waypointSnapshot, sourceWire, waypointIndex, wireSpatialHash, nodeMap, busMap) {
     this.waypointSnapshot = waypointSnapshot;
+    this.sourceWire = sourceWire;
     this.fromWaypoint = this.waypointSnapshot.fromWaypoint;
     this.toWaypoint = this.waypointSnapshot.toWaypoint;
     this.liveWaypoint = sourceWire.waypoints[waypointIndex];
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
   }
 
   do() {
     this.liveWaypoint.x = this.toWaypoint.x;
     this.liveWaypoint.y = this.toWaypoint.y;
+    this.wireSpatialHash.update(this.sourceWire, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
   undo() {
     this.liveWaypoint.x = this.fromWaypoint.x;
     this.liveWaypoint.y = this.fromWaypoint.y;
+    this.wireSpatialHash.update(this.sourceWire, this.nodeMap, this.busMap, WIRE_THICKNESS);
   }
 }
 
