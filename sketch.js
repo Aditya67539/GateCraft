@@ -249,9 +249,12 @@ const sketch = (p) => {
 
     if (state.interaction.target) {
       // Actively dragging — show overlap feedback
-      const nodeStatus = wouldGateOverlap(state.interaction.target, nearbyNodes, busNodes, state.interaction.target.gate.id)
-        ? "invalid"
-        : "selected";
+      const nodeStatus = wouldGateOverlap(
+        state.interaction.target,
+        gateSpatialHash.query(state.interaction.target.getBounds()),
+        busNodes,
+        state.interaction.target.gate.id,
+      ) ? "invalid" : "selected";
       drawGate(
         state.interaction.target, p, theme,
         {
@@ -304,9 +307,11 @@ const sketch = (p) => {
       if (state.ghost.node) {
         state.ghost.node.x = x;
         state.ghost.node.y = y;
-        let status = wouldGateOverlap(state.ghost.node, nearbyNodes, busNodes)
-          ? "invalid"
-          : "valid";
+        const status = wouldGateOverlap(
+          state.ghost.node,
+          gateSpatialHash.query(state.ghost.node.getBounds()),
+          busNodes
+        ) ? "invalid" : "valid";
         
         drawGate(
           state.ghost.node, p, theme,
