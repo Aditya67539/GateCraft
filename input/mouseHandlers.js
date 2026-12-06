@@ -604,9 +604,9 @@ export function getEffectiveMousePosition(
   wireCreation,
   ghostWire,
   circuit,
-  renderNodes,
+  gateSpatialHash,
   busNodes,
-  wires,
+  wireSpatialHash,
   nodeMap,
   busMap,
   p
@@ -622,12 +622,19 @@ export function getEffectiveMousePosition(
       useSnap,
     );
 
+    const cursorBounds = getCursorBounds(
+      effectiveMousePosition.x,
+      effectiveMousePosition.y,
+    );
+    const nearbyNodes = gateSpatialHash.query(cursorBounds);
+    const nearbyWires = wireSpatialHash.query(cursorBounds);
+
     const hoveredEndPointInfo = findWireEndpoint(
       effectiveMousePosition.x,
       effectiveMousePosition.y,
-      renderNodes,
+      nearbyNodes,
       busNodes,
-      wires,
+      nearbyWires,
       nodeMap,
       busMap,
       neededRole(wireCreation),
