@@ -49,7 +49,17 @@ export class PlaceGateCommand {
 
 /** @implements {Command} */
 export class RemoveGateCommand {
-  constructor(renderNodes, wires, circuit, node, nodeMap, busMap, wireDependents, gateSpatialHash) {
+  constructor(
+    renderNodes,
+    wires,
+    circuit,
+    node,
+    nodeMap,
+    busMap,
+    wireDependents,
+    gateSpatialHash,
+    wireSpatialHash,
+  ) {
     this.renderNodes = renderNodes;
     this.wires = wires;
     this.circuit = circuit;
@@ -58,13 +68,14 @@ export class RemoveGateCommand {
     this.busMap = busMap;
     this.wireDependents = wireDependents;
     this.gateSpatialHash = gateSpatialHash;
+    this.wireSpatialHash = wireSpatialHash;
   }
 
   do() {
     const nodeIndex = this.renderNodes.indexOf(this.node);
-    const gateId = this.node.gate.id;
+    const gate = this.node.gate;
 
-    const wiresToRemove = this.wires.filter(n => n.wire.from.id === gateId || n.wire.to.id === gateId);
+    const wiresToRemove = getConnectedWires(gate, this.wires);
 
     this.dependentWireSnapshots = new Map();
 
@@ -80,9 +91,10 @@ export class RemoveGateCommand {
       this.dependentWireSnapshots.set(w, childrenSnapshot);
       this.wireDependents.delete(w);
       this.wires.splice(this.wires.indexOf(w), 1);
+      this.wireSpatialHash.remove(w);
     });
     
-    this.circuit.removeGate(gateId);
+    this.circuit.removeGate(gate.id);
     this.renderNodes.splice(nodeIndex, 1);
     rebuildNodeMap(this.renderNodes, this.nodeMap);
     this.wiresRemoved = wiresToRemove;
@@ -117,6 +129,10 @@ export class RemoveGateCommand {
     
     rebuildNodeMap(this.renderNodes, this.nodeMap);
     this.gateSpatialHash.insert(this.node, this.node.getBounds());
+    
+    for (const wire of this.wiresRemoved) {
+      this.wireSpatialHash.add(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
