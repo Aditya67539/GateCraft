@@ -1,3 +1,4 @@
+import { MAX_THRESHOLD } from "../constants.js";
 import { busMap, nodeMap } from "../input/mouseHandlers.js";
 import { state } from "../state.js";
 
@@ -14,11 +15,12 @@ export function getViewportBounds() {
 }
 
 export function getCursorBounds(x, y) {
+  const r = MAX_THRESHOLD / 2;
   return {
-    left:   x,
-    right:  x,
-    top:    y,
-    bottom: y,
+    left:   x - r,
+    right:  x + r,
+    top:    y - r,
+    bottom: y + r,
   }
 }
 
