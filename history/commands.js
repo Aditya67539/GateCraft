@@ -129,7 +129,7 @@ export class RemoveGateCommand {
     
     rebuildNodeMap(this.renderNodes, this.nodeMap);
     this.gateSpatialHash.insert(this.node, this.node.getBounds());
-    
+
     for (const wire of this.wiresRemoved) {
       this.wireSpatialHash.add(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
     }
@@ -614,6 +614,9 @@ export class RemoveWireCommand {
     this.circuit.removeWire(this.wireInfo.wire);
     this.wires.splice(this.wires.indexOf(this.wireInfo), 1);
     this.wireSpatialHash.remove(this.wireInfo);
+    for (const child of children) {
+      this.wireSpatialHash.update(child, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
     return true;
   }
 
@@ -633,6 +636,9 @@ export class RemoveWireCommand {
 
     restoreDependents(this.wireInfo, this.childrenSnapshot, this.wireDependents);
     this.wireSpatialHash.add(this.wireInfo, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    for (const child of children) {
+      this.wireSpatialHash.update(child, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
