@@ -1,3 +1,4 @@
+import { WIRE_THICKNESS } from "../constants.js";
 import { rebuildBusMap } from "../render/BusNode.js";
 import { rebuildNodeMap } from "../render/RenderNode.js";
 import { BusConnectionView, GateConnectionView, getTapPointFromElement } from "../render/wireGeometry.js";
@@ -17,17 +18,19 @@ import { performCommand } from "./history.js";
 
 /** @implements {Command} */
 export class PlaceGateCommand {
-  constructor(circuit, renderNodes, ghostNode, nodeMap) {
+  constructor(circuit, renderNodes, ghostNode, nodeMap, gateSpatialHash) {
     this.circuit = circuit;
     this.renderNodes = renderNodes;
     this.ghostNode = ghostNode;
     this.nodeMap = nodeMap;
+    this.gateSpatialHash = gateSpatialHash;
   }
 
   do() {
     this.circuit.registerGate(this.ghostNode.gate);
     this.renderNodes.push(this.ghostNode);
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.insert(this.ghostNode, this.ghostNode.getBounds());
     return true;
   }
 
@@ -39,13 +42,24 @@ export class PlaceGateCommand {
     this.renderNodes.splice(nodeIndex, 1);
 
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.remove(this.ghostNode);
   }
 }
 
 
 /** @implements {Command} */
 export class RemoveGateCommand {
-  constructor(renderNodes, wires, circuit, node, nodeMap, busMap, wireDependents) {
+  constructor(
+    renderNodes,
+    wires,
+    circuit,
+    node,
+    nodeMap,
+    busMap,
+    wireDependents,
+    gateSpatialHash,
+    wireSpatialHash,
+  ) {
     this.renderNodes = renderNodes;
     this.wires = wires;
     this.circuit = circuit;
@@ -53,13 +67,15 @@ export class RemoveGateCommand {
     this.nodeMap = nodeMap;
     this.busMap = busMap;
     this.wireDependents = wireDependents;
+    this.gateSpatialHash = gateSpatialHash;
+    this.wireSpatialHash = wireSpatialHash;
   }
 
   do() {
     const nodeIndex = this.renderNodes.indexOf(this.node);
-    const gateId = this.node.gate.id;
+    const gate = this.node.gate;
 
-    const wiresToRemove = this.wires.filter(n => n.wire.from.id === gateId || n.wire.to.id === gateId);
+    const wiresToRemove = getConnectedWires(gate, this.wires);
 
     this.dependentWireSnapshots = new Map();
 
@@ -75,12 +91,14 @@ export class RemoveGateCommand {
       this.dependentWireSnapshots.set(w, childrenSnapshot);
       this.wireDependents.delete(w);
       this.wires.splice(this.wires.indexOf(w), 1);
+      this.wireSpatialHash.remove(w);
     });
     
-    this.circuit.removeGate(gateId);
+    this.circuit.removeGate(gate.id);
     this.renderNodes.splice(nodeIndex, 1);
     rebuildNodeMap(this.renderNodes, this.nodeMap);
     this.wiresRemoved = wiresToRemove;
+    this.gateSpatialHash.remove(this.node);
     return true;
   }
 
@@ -110,6 +128,11 @@ export class RemoveGateCommand {
     }
     
     rebuildNodeMap(this.renderNodes, this.nodeMap);
+    this.gateSpatialHash.insert(this.node, this.node.getBounds());
+
+    for (const wire of this.wiresRemoved) {
+      this.wireSpatialHash.add(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
@@ -197,7 +220,21 @@ export class RemoveBusCommand {
 
 /** @implements {Command} */
 export class GateConnectionCommand {
-  constructor(circuit, fromGate, toGate, inputIndex, outputIndex, ghostWire, wires, wireDependents, isWireBranch = false, source = null) {
+  constructor(
+    circuit,
+    fromGate,
+    toGate,
+    inputIndex,
+    outputIndex,
+    ghostWire,
+    wires,
+    wireDependents,
+    wireSpatialHash,
+    nodeMap,
+    busMap,
+    isWireBranch = false,
+    source = null,
+  ) {
     this.circuit = circuit;
     this.fromGate = fromGate;
     this.toGate = toGate;
@@ -207,6 +244,9 @@ export class GateConnectionCommand {
     this.wires = wires;
     this.wireDependents = wireDependents;
     this.isWireBranch = isWireBranch;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
     this.source = source;
     this.connection = null;
   }
@@ -237,6 +277,7 @@ export class GateConnectionCommand {
       }
       this.wireDependents.get(this.source.conn).add(this.connection);
     }
+    this.wireSpatialHash.add(this.connection, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
@@ -246,13 +287,29 @@ export class GateConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
+    this.wireSpatialHash.remove(this.connection);
   }
 }
 
 
 /** @implements {Command} */
 export class BusConnectionCommand {
-  constructor(circuit, gate, bus, ghostWire, wires, direction, index, tapRef, wireDependents, isWireBranch = false, source = null) {
+  constructor(
+    circuit,
+    gate,
+    bus,
+    ghostWire,
+    wires,
+    direction,
+    index,
+    tapRef,
+    wireDependents,
+    wireSpatialHash,
+    nodeMap,
+    busMap,
+    isWireBranch = false,
+    source = null,
+  ) {
     this.circuit = circuit;
     this.gate = gate;
     this.bus = bus;
@@ -262,6 +319,9 @@ export class BusConnectionCommand {
     this.index = index;
     this.tapRef = tapRef;
     this.wireDependents = wireDependents;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
     this.isWireBranch = isWireBranch;
     this.source = source;
     this.connection = null;
@@ -307,6 +367,7 @@ export class BusConnectionCommand {
       }
       this.wireDependents.get(this.source.conn).add(this.connection);
     }
+    this.wireSpatialHash.add(this.connection, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
@@ -316,11 +377,22 @@ export class BusConnectionCommand {
     }
     this.circuit.removeWire(this.connection.wire);
     this.wires.splice(this.wires.indexOf(this.connection), 1);
+    this.wireSpatialHash.remove(this.connection);
   }
 }
 
 
-export function buildConnectionCommand(originInfo, destinationInfo, circuit, wires, wireDependents, ghostWire) {
+export function buildConnectionCommand(
+  originInfo,
+  destinationInfo,
+  circuit,
+  wires,
+  wireDependents,
+  ghostWire,
+  wireSpatialHash,
+  nodeMap,
+  busMap,
+) {
   const { originType, origin } = originInfo;
   const { destinationType, destination } = destinationInfo;
 
@@ -341,6 +413,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         ghostWire,
         wires,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     } 
     
@@ -357,6 +432,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         outputIndex,
         destination.tapRef,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     }
   }
@@ -377,6 +455,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
         inputIndex,
         origin.tapRef,
         wireDependents,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
     }
   }
@@ -399,6 +480,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
           ghostWire,
           wires,
           wireDependents,
+          wireSpatialHash,
+          nodeMap,
+          busMap,
           true,
           origin,
         );
@@ -417,6 +501,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
           outputIndex,
           destination.tapRef,
           wireDependents,
+          wireSpatialHash,
+          nodeMap,
+          busMap,
           true,
           origin,
         );
@@ -441,6 +528,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             ghostWire,
             wires,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );
@@ -459,6 +549,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             outputIndex,
             destination.tapRef,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );
@@ -481,6 +574,9 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
             inputIndex,
             origin.tapRef,
             wireDependents,
+            wireSpatialHash,
+            nodeMap,
+            busMap,
             true,
             origin,
           );
@@ -495,11 +591,12 @@ export function buildConnectionCommand(originInfo, destinationInfo, circuit, wir
 
 /** @implements {Command} */
 export class RemoveWireCommand {
-  constructor(circuit, wires, wireInfo, wireDependents, nodeMap, busMap) {
+  constructor(circuit, wires, wireInfo, wireDependents, wireSpatialHash, nodeMap, busMap) {
     this.circuit = circuit;
     this.wires = wires;
     this.wireInfo = wireInfo;
     this.wireDependents = wireDependents;
+    this.wireSpatialHash = wireSpatialHash;
     this.nodeMap = nodeMap;
     this.busMap = busMap;
   }
@@ -516,6 +613,10 @@ export class RemoveWireCommand {
     this.wireDependents.delete(this.wireInfo);
     this.circuit.removeWire(this.wireInfo.wire);
     this.wires.splice(this.wires.indexOf(this.wireInfo), 1);
+    this.wireSpatialHash.remove(this.wireInfo);
+    for (const child of children) {
+      this.wireSpatialHash.update(child, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
     return true;
   }
 
@@ -534,29 +635,55 @@ export class RemoveWireCommand {
     this.wireDependents.set(this.wireInfo, new Set());
 
     restoreDependents(this.wireInfo, this.childrenSnapshot, this.wireDependents);
+    this.wireSpatialHash.add(this.wireInfo, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    for (const child of children) {
+      this.wireSpatialHash.update(child, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
 
 /** @implements {Command} */
 export class MoveNodeCommand {
-  constructor(node, fromX, fromY, toX, toY) {
+  constructor(
+    node,
+    wires,
+    fromX, fromY,
+    toX, toY,
+    gateSpatialHash,
+    wireSpatialHash,
+    nodeMap, busMap,
+  ) {
     this.node = node;
+    this.wires = wires;
     this.fromX = fromX;
     this.fromY = fromY;
     this.toX = toX;
     this.toY = toY;
+    this.gateSpatialHash = gateSpatialHash;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
+    this.connectedWires = getConnectedWires(this.node.gate, this.wires);
   }
 
   do() {
     this.node.x = this.toX;
     this.node.y = this.toY;
+    this.gateSpatialHash.update(this.node, this.node.getBounds());
+    for (const wire of this.connectedWires) {
+      this.wireSpatialHash.update(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
     return true;
   }
 
   undo() {
     this.node.x = this.fromX;
     this.node.y = this.fromY;
+    this.gateSpatialHash.update(this.node, this.node.getBounds());
+    for (const wire of this.connectedWires) {
+      this.wireSpatialHash.update(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
@@ -592,32 +719,41 @@ export class PlaceBusCommand {
 
 /** @implements {Command} */
 export class ChangeWaypointCommand {
-  constructor(waypointSnapshot, sourceWire, waypointIndex) {
+  constructor(waypointSnapshot, sourceWire, waypointIndex, wireSpatialHash, nodeMap, busMap) {
     this.waypointSnapshot = waypointSnapshot;
+    this.sourceWire = sourceWire;
     this.fromWaypoint = this.waypointSnapshot.fromWaypoint;
     this.toWaypoint = this.waypointSnapshot.toWaypoint;
     this.liveWaypoint = sourceWire.waypoints[waypointIndex];
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
   }
 
   do() {
     this.liveWaypoint.x = this.toWaypoint.x;
     this.liveWaypoint.y = this.toWaypoint.y;
+    this.wireSpatialHash.update(this.sourceWire, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
   undo() {
     this.liveWaypoint.x = this.fromWaypoint.x;
     this.liveWaypoint.y = this.fromWaypoint.y;
+    this.wireSpatialHash.update(this.sourceWire, this.nodeMap, this.busMap, WIRE_THICKNESS);
   }
 }
 
 
 /** @implements {Command} */
 export class AddWaypointCommand {
-  constructor(source, index, newWaypointPosition) {
+  constructor(source, index, newWaypointPosition, wireSpatialHash, nodeMap, busMap) {
     this.source = source;
     this.index = index;
     this.newWaypointPosition = newWaypointPosition;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
   }
 
   do() {
@@ -626,11 +762,13 @@ export class AddWaypointCommand {
       this.newWaypointPosition,
       ...this.source.waypoints.slice(this.index),
     ];
+    this.wireSpatialHash.update(this.source, this.nodeMap, this.busMap, WIRE_THICKNESS);
     return true;
   }
 
   undo() {
     this.source.waypoints.splice(this.index, 1);
+    this.wireSpatialHash.update(this.source, this.nodeMap, this.busMap, WIRE_THICKNESS);
   }
 }
 
@@ -754,4 +892,9 @@ function restoreDependents(parent, childrenSnapshot, wireDependents) {
       grandChild.source.tapRef.segmentIndex -= snap.prependedCount;
     }
   }
+}
+
+
+function getConnectedWires(gate, wires) {
+  return wires.filter(n => n.wire.from.id === gate.id || n.wire.to.id === gate.id);
 }

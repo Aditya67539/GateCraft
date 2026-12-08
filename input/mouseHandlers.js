@@ -10,6 +10,7 @@ import {
   WAYPOINT_DETECTION_THRESHOLD,
   WIRE_DETECTION_THRESHOLD,
   ROLE,
+  BUS_DETECTION_THRESHOLD,
 } from "../constants.js";
 import {
   setCustomWaypoints,
@@ -25,8 +26,6 @@ import {
   createPrimitiveNode,
   createCompositeNode,
   snapPointToGrid,
-  wouldOverlap,
-  wouldBusOverlap,
 } from "../render/RenderNode.js";
 import {
   MoveNodeCommand,
@@ -47,6 +46,7 @@ import { performCommand } from "../history/history.js";
 import { loadCompositeGate, buildCircuitFromData } from "../persistence.js";
 import { isConnectionPossible } from "../logic/wire.js";
 import { findClosestPort } from "../interaction/portInteraction.js";
+import { wouldGateOverlap, wouldBusOverlap, getCursorBounds } from "../spatial/spatialUtils.js";
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
 
@@ -69,26 +69,48 @@ function cleanupGhostBus() {
 export const nodeMap = new Map();
 export const busMap = new Map();
 
-export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents) {
+export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents, spatialHashes) {
   const canvasHost = document.querySelector(".canvas-host");
   const canvas = canvasHost.querySelector("canvas");
   let rightClicked = false; // used to prevent right click actions from triggering on mouse release
+
+  const { gateSpatialHash, wireSpatialHash, busSpatialHash } = spatialHashes;
 
   p.mousePressed = function (event) {
     rightClicked = false;
     if (state.ui.labelEditing) return;
 
     const world = screenToWorld(p.mouseX, p.mouseY);
-    state.interaction.target = !state.isInteractionBlocked()
-      ? renderNodes.find(n => n.containsPoint(world.x, world.y))
-      : null;
-    bringToFront(renderNodes, state.interaction.target);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(world.x, world.y));
+    const nearbyWires = wireSpatialHash.query(getCursorBounds(world.x, world.y));
+
+    state.interaction.target = null;
+    if (!state.isInteractionBlocked()) {
+      for (const node of nearbyNodes) {
+        if (node.containsPoint(world.x, world.y)) {
+          state.interaction.target = node;
+        }
+      }
+    }
+
 
     if (p.mouseButton.left) {
       if (state.isPlacing()) {
         if (state.ghost.node) {
-          if (wouldOverlap(state.ghost.node, renderNodes, busNodes, null)) return;
-          const placeGateCommand = new PlaceGateCommand(circuit, renderNodes, state.ghost.node, nodeMap);
+          if (
+            wouldGateOverlap(
+              state.ghost.node,
+              gateSpatialHash.query(state.ghost.node.getBounds()),
+              busNodes
+            )
+          ) return;
+          const placeGateCommand = new PlaceGateCommand(
+            circuit,
+            renderNodes,
+            state.ghost.node,
+            nodeMap,
+            gateSpatialHash,
+          );
           performCommand(placeGateCommand);
 
           if (event.shiftKey) {
@@ -137,9 +159,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
           const endPointInfo = findWireEndpoint(
             endPoint.x,
             endPoint.y,
-            renderNodes,
+            gateSpatialHash.query(getCursorBounds(endPoint.x, endPoint.y)),
             busNodes,
-            wires,
+            wireSpatialHash.query(getCursorBounds(endPoint.x, endPoint.y)),
             nodeMap,
             busMap,
             neededRole(state.interaction.wireCreation),
@@ -161,6 +183,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
               wires,
               wireDependents,
               state.ghost.wire,
+              wireSpatialHash,
+              nodeMap,
+              busMap,
             );
             if (connectionCommand) {
               performCommand(connectionCommand);
@@ -175,7 +200,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
               const index = state.wireEditing.waypoint.insert.index;
               const newWaypoint = state.wireEditing.waypoint.insert.point;
 
-              const addWaypointCommand = new AddWaypointCommand(source, index, newWaypoint);
+              const addWaypointCommand = new AddWaypointCommand(
+                source,
+                index,
+                newWaypoint,
+                wireSpatialHash,
+                nodeMap,
+                busMap,
+              );
               addWaypointCommand.do();
               state.wireEditing.waypoint.insert.pendingCommand = addWaypointCommand;
               state.wireEditing.waypoint.move.index = index;
@@ -194,9 +226,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
             state.interaction.wireCreation = findWireEndpoint(
               world.x,
               world.y,
-              renderNodes,
+              nearbyNodes,
               busNodes,
-              wires,
+              nearbyWires,
               nodeMap,
               busMap,
               ROLE.ANY,
@@ -288,9 +320,8 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       const clientY = rect.top + (p.mouseY / p.height) * rect.height;
 
       // 1. Check for input/output gates
-      const target = renderNodes.find(n => n.containsPoint(world.x, world.y));
-      if (target) {
-        showMenu("gate-context-menu", clientX, clientY, { type: "gate", source: target }, {
+      if (state.interaction.target) {
+        showMenu("gate-context-menu", clientX, clientY, { type: "gate", source: state.interaction.target}, {
           onBeforeShow: (t) => {
             const labelBtnDiv = document.getElementById("label-btn-div");
             labelBtnDiv.innerHTML = t.source.gate.label ? "Edit Label" : "Add Label";
@@ -300,7 +331,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       }
 
       // 2. Check for wires and buses
-      const wireInfo = getWireAtPoint(world.x, world.y, wires, nodeMap, busMap);
+      const wireInfo = getWireAtPoint(world.x, world.y, nearbyWires, nodeMap, busMap);
       if (wireInfo) {
         showMenu("wire-context-menu", clientX, clientY, { type: "wire", source: wireInfo.conn });
         return;
@@ -340,11 +371,15 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
 
   p.mouseReleased = function () {
     if (rightClicked) return;
+
+    const world = screenToWorld(p.mouseX, p.mouseY);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(world.x, world.y));
+
     if (state.interaction.dragging.active) {
       if (
-        wouldOverlap(
+        wouldGateOverlap(
           state.interaction.target,
-          renderNodes,
+          gateSpatialHash.query(state.interaction.target.getBounds()),
           busNodes,
           state.interaction.target.gate.id
         )
@@ -354,10 +389,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       } else if (state.interaction.dragging.active) {
         const moveNodeCommand = new MoveNodeCommand(
           state.interaction.target,
+          wires,
           state.interaction.dragging.originalPos.x,
           state.interaction.dragging.originalPos.y,
           state.interaction.target.x,
           state.interaction.target.y,
+          gateSpatialHash,
+          wireSpatialHash,
+          nodeMap, busMap,
         );
         performCommand(moveNodeCommand);
       }
@@ -371,6 +410,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
         state.wireEditing.waypoint.move.snapshot,
         state.wireEditing.target.source,
         state.wireEditing.waypoint.move.index,
+        wireSpatialHash,
+        nodeMap,
+        busMap,
       );
       if (state.wireEditing.waypoint.insert.pendingCommand) {
         const compositeCommand = new CompositeCommand(
@@ -449,45 +491,45 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
 }
 
 function findNearOutput(mx, my, renderNodes) {
-  for (let i = 0; i < renderNodes.length; i++) {
-    const gate = renderNodes[i].gate;
+  for (const node of renderNodes) {
+    const gate = node.gate;
     if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.type === "output") continue;
     const hit = findClosestPort(
       mx, my,
       gate.outputCount,
-      (j, n) => renderNodes[i].getOutputPortPositionByIndex(j, n),
+      (j, n) => node.getOutputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
-    if (hit) return { fromNode: renderNodes[i], fromOutputIndex: hit.index };
+    if (hit) return { fromNode: node, fromOutputIndex: hit.index };
   }
   return null;
 }
 
 function findNearInput(mx, my, renderNodes) {
-  for (let i = 0; i < renderNodes.length; i++) {
-    const gate = renderNodes[i].gate;
+  for (const node of renderNodes) {
+    const gate = node.gate;
     if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.type === "input") continue;
     const hit = findClosestPort(
       mx, my,
       gate.inputCount,
-      (j, n) => renderNodes[i].getInputPortPositionByIndex(j, n),
+      (j, n) => node.getInputPortPositionByIndex(j, n),
       PORT_DETECTION_THRESHOLD,
     );
-    if (hit) return { toNode: renderNodes[i], index: hit.index };
+    if (hit) return { toNode: node, index: hit.index };
   }
   return null;
 }
 
 export function findNearBus(mx, my, busNodes, nodeMap, busMap) {
-  for (let i = 0; i < busNodes.length; i++) {
-    const { start, waypoints, end } = busNodes[i].getPoints();
-    const points = [start, ...waypoints, end];
+  for (const busNode of busNodes) {
+    const { start, waypoints, end } = busNode.getPoints();
+    const points = [ start, ...waypoints, end ];
 
     for (let j = 0; j < points.length - 1; j++) {
-      if (isOnLineSegment(points[j], points[j + 1], { x: mx, y: my }, 15)) {
+      if (isOnLineSegment(points[j], points[j + 1], { x: mx, y: my }, BUS_DETECTION_THRESHOLD)) {
         return {
-          busNode: busNodes[i],
-          tapRef: getPointRefFromElement(busNodes[i], mx, my, nodeMap, busMap),
+          busNode,
+          tapRef: getPointRefFromElement(busNode, mx, my, nodeMap, busMap),
         };
       }
     }
@@ -581,9 +623,9 @@ export function getEffectiveMousePosition(
   wireCreation,
   ghostWire,
   circuit,
-  renderNodes,
+  gateSpatialHash,
   busNodes,
-  wires,
+  wireSpatialHash,
   nodeMap,
   busMap,
   p
@@ -599,12 +641,19 @@ export function getEffectiveMousePosition(
       useSnap,
     );
 
+    const cursorBounds = getCursorBounds(
+      effectiveMousePosition.x,
+      effectiveMousePosition.y,
+    );
+    const nearbyNodes = gateSpatialHash.query(cursorBounds);
+    const nearbyWires = wireSpatialHash.query(cursorBounds);
+
     const hoveredEndPointInfo = findWireEndpoint(
       effectiveMousePosition.x,
       effectiveMousePosition.y,
-      renderNodes,
+      nearbyNodes,
       busNodes,
-      wires,
+      nearbyWires,
       nodeMap,
       busMap,
       neededRole(wireCreation),
@@ -647,13 +696,6 @@ export function getEffectiveMousePosition(
     }
   }
   return effectiveMousePosition;
-}
-
-function bringToFront(renderNodes, node) {
-  const idx = renderNodes.indexOf(node);
-  if (idx === -1) return;
-  renderNodes.splice(idx, 1);
-  renderNodes.push(node);
 }
 
 /**

@@ -38,6 +38,8 @@ const clearConfirm = document.getElementById("clear-confirm-btn");
 let _renderNodes = null;
 let _wires = null;
 let _busNodes = null;
+let _gateSpatialHash = null;
+let _wireSpatialHash = null;
 
 function clearCanvas(circuit) {
   if (state.intervalId !== null) {
@@ -45,6 +47,12 @@ function clearCanvas(circuit) {
     state.intervalId = null;
   }
   circuit.clear();
+  for (const node of _renderNodes) {
+    _gateSpatialHash.remove(node);
+  }
+  for (const wire of _wires) {
+    _wireSpatialHash.remove(wire);
+  }
   _renderNodes.splice(0, _renderNodes.length);
   _wires.splice(0, _wires.length);
   _busNodes.splice(0, _busNodes.length);
@@ -455,10 +463,20 @@ newFolderModal.addEventListener("click", e => {
 });
 
 // ─── Main init ──────────────────────────────────────────────────
-export function initToolbar(p, circuit, renderNodes, wires, busNodes) {
+export function initToolbar(
+  p,
+  circuit,
+  renderNodes,
+  wires,
+  busNodes,
+  gateSpatialHash,
+  wireSpatialHash,
+) {
   _renderNodes = renderNodes;
   _wires = wires;
   _busNodes = busNodes;
+  _gateSpatialHash = gateSpatialHash;
+  _wireSpatialHash = wireSpatialHash;
 
   const warningModal = createModal({
     overlay: clearWarningModal,

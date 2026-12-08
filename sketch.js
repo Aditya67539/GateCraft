@@ -34,7 +34,7 @@ import {
 import { initToolbar, refreshCompositeSection, collapsedFolders } from "./ui/toolbar.js";
 import { getActiveTheme, applyTheme } from "./render/theme.js";
 import { CircuitBuilder } from "./logic/CircuitBuilder.js";
-import { snapPointToGrid, wouldBusOverlap, wouldOverlap } from "./render/RenderNode.js";
+import { snapPointToGrid } from "./render/RenderNode.js";
 import { registerKeyboardHandlers } from "./input/keyboardHandlers.js";
 import { drawMinimap } from "./render/minimap.js";
 import { getGhostWireEndPoint, projectPointOntoSegment, isNearPoint } from "./render/wireGeometry.js";
@@ -42,6 +42,8 @@ import { isConnectionPossible } from "./logic/wire.js";
 import { detectHoveredPort, shouldHighlightPort } from "./interaction/portInteraction.js";
 import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js";
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
+import { wouldGateOverlap, wouldBusOverlap, isOnScreen, getViewportBounds, getCursorBounds } from "./spatial/spatialUtils.js";
+import { SpatialHash, ConnectionHash } from "./spatial/SpatialHash.js";
 
 applyTheme(getActiveTheme());
 
@@ -57,19 +59,34 @@ let wireDependents = new Map();
 let gridBuffer;
 let lastZoom = state.camera.zoom;
 
+const gateSpatialHash = new SpatialHash();
+const wireSpatialHash = new ConnectionHash(new SpatialHash());
+const busSpatialHash  = new SpatialHash();
+
+const spatialHashes = { gateSpatialHash, wireSpatialHash, busSpatialHash };
+
 const sketch = (p) => {
   p.setup = function () {
     const cnv = p.createCanvas(WIDTH, HEIGHT);
     cnv.parent(canvasHost);
-    const toolbarActions = initToolbar(p, circuit, renderNodes, wires, busNodes);
+    const toolbarActions = initToolbar(
+      p,
+      circuit,
+      renderNodes,
+      wires,
+      busNodes,
+      gateSpatialHash,
+      wireSpatialHash,
+    )
 
     registerContextMenuListeners();
-    registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents);
+    registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents, spatialHashes);
     registerKeyboardHandlers(p, circuit, renderNodes, wires, toolbarActions);
     registerContextMenuActions({
       circuit, renderNodes, wires, busNodes,
       nodeMap, busMap, wireDependents,
       openLabelEditor: (renderNode) => openLabelEditor(renderNode, p),
+      spatialHashes,
     });
     registerSidebarMenuActions({
       collapsedFolders,
@@ -89,9 +106,9 @@ const sketch = (p) => {
       state.interaction.wireCreation,
       state.ghost.wire,
       circuit,
-      renderNodes,
+      gateSpatialHash,
       busNodes,
-      wires,
+      wireSpatialHash,
       nodeMap,
       busMap,
       p,
@@ -136,6 +153,8 @@ const sketch = (p) => {
 
     for (let i = 0; i < busNodes.length; i++) {
       const busNode = busNodes[i];
+      if (!isOnScreen({ type: "bus", candidate: busNode })) continue;
+
       const isContextTarget = contextMenuTarget?.type === "bus" &&
         contextMenuTarget.source.bus.id === busNode.bus.id;
       const isEditorTarget = state.wireEditing.target?.type === "bus" &&
@@ -153,19 +172,18 @@ const sketch = (p) => {
     }
 
     // ── Detect hovered port for tooltip ──────────────────────
-    detectHoveredPort(mouse, renderNodes, p);
+    const nearbyNodes = gateSpatialHash.query(getCursorBounds(mouse.x, mouse.y));
+    detectHoveredPort(mouse, nearbyNodes, p);
 
-    for (let i = 0; i < renderNodes.length; i++) {
-      const node = renderNodes[i];
+    const visibleNodes = gateSpatialHash.query(getViewportBounds());
+    for (const node of visibleNodes) {
+      if (!isOnScreen({ type: "gate", candidate: node })) continue;
+      if (node.gate.id === state.interaction.target?.gate.id) continue;
+
       let nodeStatus = null;
       const isContextTarget = contextMenuTarget?.type === "gate" &&
         contextMenuTarget.source.gate.id === node.gate.id;
-      if (state.interaction.target && node === state.interaction.target) {
-        // Actively dragging — show overlap feedback
-        nodeStatus = wouldOverlap(state.interaction.target, renderNodes, busNodes, state.interaction.target.gate.id)
-          ? "invalid"
-          : "selected";
-      } else if (
+      if (
         (state.selectedNode && node === state.selectedNode) ||
         isContextTarget
       ) {
@@ -196,7 +214,8 @@ const sketch = (p) => {
       );
     }
 
-    const hoveredWire = getWireAtPoint(mouse.x, mouse.y, wires, nodeMap, busMap);
+    const nearbyWires = wireSpatialHash.query(getCursorBounds(mouse.x, mouse.y));
+    const hoveredWire = getWireAtPoint(mouse.x, mouse.y, nearbyWires, nodeMap, busMap);
     validConnection = false;
     if (hoveredWire) {
       if (state.interaction.wireCreation) {
@@ -213,8 +232,10 @@ const sketch = (p) => {
       }
     }
 
-    for (let i = 0; i < wires.length; i++) {
-      const conn = wires[i];
+    const visibleWires = wireSpatialHash.query(getViewportBounds());
+    for (const conn of visibleWires) {
+      if (!isOnScreen({ type: "wire", candidate: conn })) continue;
+
       const isContextTarget = contextMenuTarget?.type === "wire" &&
         contextMenuTarget.source.wire.id === conn.wire.id;
       const isEditorTarget = state.wireEditing.target?.type === "wire" &&
@@ -232,6 +253,23 @@ const sketch = (p) => {
         !state.ui.labelEditing
       );
       drawWire(conn, nodeMap, busMap, p, highlighted);
+    }
+
+    if (state.interaction.target) {
+      // Actively dragging — show overlap feedback
+      const nodeStatus = wouldGateOverlap(
+        state.interaction.target,
+        gateSpatialHash.query(state.interaction.target.getBounds()),
+        busNodes,
+        state.interaction.target.gate.id,
+      ) ? "invalid" : "selected";
+      drawGate(
+        state.interaction.target, p, theme,
+        {
+          status: nodeStatus,
+          interactionBlocked: state.isInteractionBlocked(),
+        }
+      );
     }
 
     if (state.wireEditing.active) {
@@ -277,9 +315,11 @@ const sketch = (p) => {
       if (state.ghost.node) {
         state.ghost.node.x = x;
         state.ghost.node.y = y;
-        let status = wouldOverlap(state.ghost.node, renderNodes, busNodes)
-          ? "invalid"
-          : "valid";
+        const status = wouldGateOverlap(
+          state.ghost.node,
+          gateSpatialHash.query(state.ghost.node.getBounds()),
+          busNodes
+        ) ? "invalid" : "valid";
         
         drawGate(
           state.ghost.node, p, theme,

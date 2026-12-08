@@ -23,7 +23,9 @@ export function registerContextMenuActions({
   busMap,
   wireDependents,
   openLabelEditor,
+  spatialHashes,
 }) {
+  const { gateSpatialHash, wireSpatialHash, busSpatialHash } = spatialHashes;
   // Wire and bus edit button
   document.getElementById("ctx-wire-edit").addEventListener("click", () => {
     const target = getMenuTarget("wire-context-menu");
@@ -48,6 +50,7 @@ export function registerContextMenuActions({
           wires,
           target.source,
           wireDependents,
+          wireSpatialHash,
           nodeMap,
           busMap,
         );
@@ -72,6 +75,8 @@ export function registerContextMenuActions({
           nodeMap,
           busMap,
           wireDependents,
+          gateSpatialHash,
+          wireSpatialHash,
         );
         performCommand(removeGateCommand);
       }

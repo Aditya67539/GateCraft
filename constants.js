@@ -42,6 +42,7 @@ export const GRID_OFFSET = 5;
 export const GRID_SIZE = 20;
 export const MAX_ZOOM = 2;
 export const MIN_ZOOM = 0.5;
+export const SPATIAL_HASH_CELL_SIZE = 200;
 
 // Stroke weights and thicknesses
 export const DEFAULT_STROKE_WEIGHT = 1;
@@ -110,3 +111,10 @@ export const PORT_DETECTION_THRESHOLD = 16;
 export const WAYPOINT_DETECTION_THRESHOLD = 10;
 export const WAYPOINT_INSERTION_THRESHOLD_SQ = 60;
 export const WIRE_DETECTION_THRESHOLD = 10;
+export const BUS_DETECTION_THRESHOLD = 15;
+
+export const MAX_THRESHOLD = Math.max(
+  PORT_DETECTION_THRESHOLD,
+  WIRE_DETECTION_THRESHOLD,
+  BUS_DETECTION_THRESHOLD,
+);
