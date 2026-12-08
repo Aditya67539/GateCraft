@@ -69,7 +69,15 @@ const sketch = (p) => {
   p.setup = function () {
     const cnv = p.createCanvas(WIDTH, HEIGHT);
     cnv.parent(canvasHost);
-    const toolbarActions = initToolbar(p, circuit, renderNodes, wires, busNodes);
+    const toolbarActions = initToolbar(
+      p,
+      circuit,
+      renderNodes,
+      wires,
+      busNodes,
+      gateSpatialHash,
+      wireSpatialHash,
+    )
 
     registerContextMenuListeners();
     registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, wireDependents, spatialHashes);
