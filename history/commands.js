@@ -623,19 +623,35 @@ export class RemoveWireCommand {
 
 /** @implements {Command} */
 export class MoveNodeCommand {
-  constructor(node, fromX, fromY, toX, toY, gateSpatialHash) {
+  constructor(
+    node,
+    wires,
+    fromX, fromY,
+    toX, toY,
+    gateSpatialHash,
+    wireSpatialHash,
+    nodeMap, busMap,
+  ) {
     this.node = node;
+    this.wires = wires;
     this.fromX = fromX;
     this.fromY = fromY;
     this.toX = toX;
     this.toY = toY;
     this.gateSpatialHash = gateSpatialHash;
+    this.wireSpatialHash = wireSpatialHash;
+    this.nodeMap = nodeMap;
+    this.busMap = busMap;
+    this.connectedWires = getConnectedWires(this.node.gate, this.wires);
   }
 
   do() {
     this.node.x = this.toX;
     this.node.y = this.toY;
     this.gateSpatialHash.update(this.node, this.node.getBounds());
+    for (const wire of this.connectedWires) {
+      this.wireSpatialHash.update(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
     return true;
   }
 
@@ -643,6 +659,9 @@ export class MoveNodeCommand {
     this.node.x = this.fromX;
     this.node.y = this.fromY;
     this.gateSpatialHash.update(this.node, this.node.getBounds());
+    for (const wire of this.connectedWires) {
+      this.wireSpatialHash.update(wire, this.nodeMap, this.busMap, WIRE_THICKNESS);
+    }
   }
 }
 
@@ -851,4 +870,9 @@ function restoreDependents(parent, childrenSnapshot, wireDependents) {
       grandChild.source.tapRef.segmentIndex -= snap.prependedCount;
     }
   }
+}
+
+
+function getConnectedWires(gate, wires) {
+  return wires.filter(n => n.wire.from.id === gate.id || n.wire.to.id === gate.id);
 }

@@ -389,11 +389,14 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       } else if (state.interaction.dragging.active) {
         const moveNodeCommand = new MoveNodeCommand(
           state.interaction.target,
+          wires,
           state.interaction.dragging.originalPos.x,
           state.interaction.dragging.originalPos.y,
           state.interaction.target.x,
           state.interaction.target.y,
           gateSpatialHash,
+          wireSpatialHash,
+          nodeMap, busMap,
         );
         performCommand(moveNodeCommand);
       }
