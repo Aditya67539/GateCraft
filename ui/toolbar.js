@@ -371,6 +371,16 @@ export function refreshCompositeSection(p = null) {
 const saveAsCompositeBtn = document.getElementById("btn-save-gate");
 const clearBtn = document.getElementById("btn-clear-canvas");
 const settingsBtn = document.getElementById("btn-settings");
+const zoomSlider = document.querySelector(".zoom-slider");
+
+export function syncZoomSliderFill() {
+  if (!zoomSlider) return;
+  const min = zoomSlider.min === "" ? 0 : Number(zoomSlider.min);
+  const max = zoomSlider.max === "" ? 100 : Number(zoomSlider.max);
+  const val = Number(zoomSlider.value);
+  const pct = max > min ? Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100)) : 0;
+  zoomSlider.style.setProperty("--zoom-progress", `${pct}%`);
+}
 
 // ─── Folder selection elements in save modal ─────────────────────
 const folderSelect = document.getElementById("gate-folder-select");
@@ -542,6 +552,13 @@ export function initToolbar(
   // ─── Settings panel ────────────────────────────────────────────
   settingsBtn.addEventListener("click", () => settingsModal.open());
   settingsCloseBtn.addEventListener("click", () => settingsModal.close());
+
+  // ─── Zoom slider fill sync ─────────────────────────────────────
+  if (zoomSlider) {
+    syncZoomSliderFill();
+    zoomSlider.addEventListener("input", syncZoomSliderFill);
+    zoomSlider.addEventListener("change", syncZoomSliderFill);
+  }
 
   // Initial population of composite section
   refreshCompositeSection(p);
