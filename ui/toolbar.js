@@ -22,6 +22,7 @@ import {
 import { createModal } from "./modal.js";
 import { spawnBusNode } from "../render/BusNode.js";
 import { showMenu, populateFolderSubmenu } from "./contextMenu.js";
+import { undo, redo } from "../history/history.js";
 
 
 
@@ -372,6 +373,8 @@ const saveAsCompositeBtn = document.getElementById("btn-save-gate");
 const clearBtn = document.getElementById("btn-clear-canvas");
 const settingsBtn = document.getElementById("btn-settings");
 const zoomSlider = document.querySelector(".zoom-slider");
+const undoBtn = document.getElementById("undo-btn");
+const redoBtn = document.getElementById("redo-btn");
 
 export function syncZoomSliderFill() {
   if (!zoomSlider) return;
@@ -534,6 +537,9 @@ export function initToolbar(
       }
     });
   });
+
+  undoBtn.addEventListener("click", () => undo());
+  redoBtn.addEventListener("click", () => redo());
 
   // ─── Save as composite ────────────────────────────────────────
   saveAsCompositeBtn.addEventListener("click", () => saveModal.open());
