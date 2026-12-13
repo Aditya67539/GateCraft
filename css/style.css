@@ -119,13 +119,24 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
 .icon-btn:hover {
   background: var(--overlay-hov);
   color: var(--text);
   border-color: var(--border-hov);
+}
+
+.icon-btn.disabled,
+.icon-btn:disabled,
+.icon-btn.disabled:hover,
+.icon-btn:disabled:hover {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: var(--overlay);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 
 .zoom-slider {

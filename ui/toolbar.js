@@ -22,7 +22,7 @@ import {
 import { createModal } from "./modal.js";
 import { spawnBusNode } from "../render/BusNode.js";
 import { showMenu, populateFolderSubmenu } from "./contextMenu.js";
-import { undo, redo } from "../history/history.js";
+import { undo, redo, canUndo, canRedo, onHistoryChange } from "../history/history.js";
 
 
 
@@ -385,6 +385,11 @@ export function syncZoomSliderFill() {
   zoomSlider.style.setProperty("--zoom-progress", `${pct}%`);
 }
 
+function syncHistoryButtons() {
+  undoBtn.classList.toggle("disabled", !canUndo());
+  redoBtn.classList.toggle("disabled", !canRedo());
+}
+
 // ─── Folder selection elements in save modal ─────────────────────
 const folderSelect = document.getElementById("gate-folder-select");
 const modalNewFolderBtn = document.getElementById("modal-new-folder-btn");
@@ -538,6 +543,8 @@ export function initToolbar(
     });
   });
 
+  syncHistoryButtons();
+  onHistoryChange(syncHistoryButtons);
   undoBtn.addEventListener("click", () => undo());
   redoBtn.addEventListener("click", () => redo());
 

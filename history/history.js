@@ -6,12 +6,14 @@ export function performCommand(command, { alreadyPerformed = false } = {}) {
   if (alreadyPerformed) {
     undoStack.push(command);
     redoStack.length = 0;
+    notifyHistoryChange();
     return;
   }
   const executed = command.do();
   if (executed) {
     undoStack.push(command);
     redoStack.length = 0;
+    notifyHistoryChange();
   }
 }
 
@@ -21,6 +23,7 @@ export function undo() {
   const command = undoStack.pop();
   command.undo();
   redoStack.push(command);
+  notifyHistoryChange();
 }
 
 export function redo() {
@@ -30,6 +33,7 @@ export function redo() {
   const executed = command.do();
   if (executed) {
     undoStack.push(command);
+    notifyHistoryChange();
   }
 }
 
@@ -39,4 +43,16 @@ export function canUndo() {
 
 export function canRedo() {
   return redoStack.length > 0;
+}
+
+
+const listeners = new Set();
+
+export function onHistoryChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function notifyHistoryChange() {
+  for (const fn of listeners) fn();
 }
