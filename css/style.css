@@ -525,6 +525,7 @@ body {
   cursor: pointer;
   display: flex;
   align-items: center;
+  height: 34px;
   gap: 6px;
   padding: 6px 13px;
   border-radius: 8px;
