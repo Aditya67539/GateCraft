@@ -463,6 +463,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
   }
 
   p.mouseWheel = function(event) {
+    if (event.target !== p.canvas) return;
     // Dismiss label editor on zoom — blur triggers commit → cleanup
     if (state.ui.labelEditing) {
       document.activeElement?.blur();
