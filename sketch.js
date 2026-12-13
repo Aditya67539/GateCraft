@@ -44,6 +44,7 @@ import { getMenuTarget, registerContextMenuListeners } from "./ui/contextMenu.js
 import { registerContextMenuActions, registerSidebarMenuActions } from "./ui/contextMenuActions.js";
 import { wouldGateOverlap, wouldBusOverlap, isOnScreen, getViewportBounds, getCursorBounds } from "./spatial/spatialUtils.js";
 import { SpatialHash, ConnectionHash } from "./spatial/SpatialHash.js";
+import { initializeTooltips } from "./ui/domTooltips.js";
 
 applyTheme(getActiveTheme());
 
@@ -92,6 +93,7 @@ const sketch = (p) => {
       collapsedFolders,
       refreshCompositeSection: () => refreshCompositeSection(p),
     });
+    initializeTooltips();
     
     gridBuffer = p.createGraphics(
       WIDTH + MAX_ZOOM * GRID_SIZE * 2,
