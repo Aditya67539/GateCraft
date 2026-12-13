@@ -3,12 +3,21 @@ import "tippy.js/dist/tippy.css";
 import "../css/tippy-theme.css";
 
 
+const commonConfig = {
+  content: (reference) => reference.dataset.tooltip,
+  arrow: true,
+  theme: 'gatecraft',
+  duration: [800-0],
+}
+
 export function initializeTooltips(container = document) {
-  tippy(container.querySelectorAll('[data-tooltip]'), {
-    content: (reference) => reference.dataset.tooltip,
+  tippy(container.querySelectorAll('.tooltip-bottom[data-tooltip]'), {
+    ...commonConfig,
     placement: 'bottom',
-    arrow: true,
-    theme: 'gatecraft',
-    duration: [800-0],
+  });
+
+  tippy(container.querySelectorAll('.tooltip-right[data-tooltip]'), {
+    ...commonConfig,
+    placement: 'right',
   });
 }

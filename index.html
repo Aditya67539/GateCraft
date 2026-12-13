@@ -29,21 +29,21 @@
 
     <div class="topbar-right">
       <div class="topbar-section">
-        <button class="icon-btn" id="undo-btn" data-tooltip="Undo (Ctrl + Z)" aria-label="Undo">
+        <button class="icon-btn tooltip-bottom" id="undo-btn" data-tooltip="Undo (Ctrl + Z)" aria-label="Undo">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7v6h6" />
             <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
           </svg>
         </button>
-        <button class="icon-btn" id="redo-btn" data-tooltip="Redo (Ctrl + Shift + Z)" aria-label="Redo">
+        <button class="icon-btn tooltip-bottom" id="redo-btn" data-tooltip="Redo (Ctrl + Shift + Z)" aria-label="Redo">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 7v6h-6" />
             <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
           </svg>
         </button>
-        <button class="icon-btn" id="zoom-out-btn" data-tooltip="Zoom out" aria-label="Zoom out">
+        <button class="icon-btn tooltip-bottom" id="zoom-out-btn" data-tooltip="Zoom out" aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
@@ -52,7 +52,7 @@
           </svg>
         </button>
         <input type="range" class="zoom-slider" min="0" max="100" value="50" step="any" aria-label="Zoom">
-        <button class="icon-btn" id="zoom-in-btn" data-tooltip="Zoom in" aria-label="Zoom in">
+        <button class="icon-btn tooltip-bottom" id="zoom-in-btn" data-tooltip="Zoom in" aria-label="Zoom in">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
@@ -67,7 +67,7 @@
 
       <!-- Save circuit as composite gate -->
       <div class="topbar-section">
-        <button class="save-gate-btn" id="btn-save-gate" data-tooltip="Save circuit as composite gate (Ctrl + S)">
+        <button class="save-gate-btn tooltip-bottom" id="btn-save-gate" data-tooltip="Save circuit as composite gate (Ctrl + S)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
@@ -77,7 +77,7 @@
           Save as Gate
         </button>
 
-        <button class="save-gate-btn" id="btn-clear-canvas" data-tooltip="Clear canvas (Ctrl + Shift + X)">
+        <button class="save-gate-btn tooltip-bottom" id="btn-clear-canvas" data-tooltip="Clear canvas (Ctrl + Shift + X)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6" />
@@ -93,7 +93,7 @@
       <div class="topbar-divider" aria-hidden="true"></div>
 
       <div class="topbar-section">
-        <button class="icon-btn" id="btn-settings" data-tooltip="Settings (Ctrl + ,)" aria-label="Settings">
+        <button class="icon-btn tooltip-bottom" id="btn-settings" data-tooltip="Settings (Ctrl + ,)" aria-label="Settings">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3" />
@@ -109,7 +109,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <span class="sidebar-title">Digital Component Palette</span>
-      <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar (Tab)" aria-label="Collapse sidebar" aria-keyshortcuts="Tab">
+      <button class="sidebar-collapse-btn tooltip-right" id="sidebar-collapse-btn" data-tooltip="Collapse sidebar (Tab)" aria-label="Collapse sidebar" aria-keyshortcuts="Tab">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6" />
@@ -200,7 +200,7 @@
             </svg>
           </span>
           <span class="sidebar-section-label">Composite</span>
-          <span class="composite-new-folder-icon" id="btn-new-folder" title="Create new folder">
+          <span class="composite-new-folder-icon tooltip-right" id="btn-new-folder" data-tooltip="Create new folder">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -225,7 +225,7 @@
   </aside>
 
   <!-- Sidebar expand button (visible when collapsed) -->
-  <button class="sidebar-expand-btn" id="sidebar-expand-btn" title="Expand sidebar (Tab)" aria-label="Expand sidebar" aria-keyshortcuts="Tab">
+  <button class="sidebar-expand-btn tooltip-right" id="sidebar-expand-btn" data-tooltip="Expand sidebar (Tab)" aria-label="Expand sidebar" aria-keyshortcuts="Tab">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
       stroke-linecap="round" stroke-linejoin="round">
       <polyline points="9 18 15 12 9 6" />
@@ -246,7 +246,7 @@
         <select class="modal-select" id="gate-folder-select">
           <!-- Populated dynamically -->
         </select>
-        <button class="modal-new-folder-btn" id="modal-new-folder-btn" title="Create new folder" type="button">
+        <button class="modal-new-folder-btn tooltip-right" id="modal-new-folder-btn" data-tooltip="Create new folder" type="button">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19" />
