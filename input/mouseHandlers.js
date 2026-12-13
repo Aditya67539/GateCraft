@@ -40,7 +40,7 @@ import {
   hideAllMenus,
   showMenu,
 } from "../ui/contextMenu.js";
-import { state, screenToWorld, worldToScreen } from "../state.js";
+import { state, screenToWorld, worldToScreen, setZoom } from "../state.js";
 import { showToast } from "../ui/toast.js";
 import { performCommand } from "../history/history.js";
 import { loadCompositeGate, buildCircuitFromData } from "../persistence.js";
@@ -468,22 +468,12 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       document.activeElement?.blur();
     }
 
-    // 1. Where are we looking BEFORE the zoom?
-    const { x, y } = screenToWorld(p.mouseX, p.mouseY);
-
-    // 2. Calculate the new zoom level
     const zoomFactor = 1.1;
-    if (event.delta > 0) {
-      state.camera.zoom /= zoomFactor; // Scroll down = Zoom out
-    } else {
-      state.camera.zoom *= zoomFactor; // Scroll up = Zoom in
-    }
+    const nextZoom = event.delta > 0 
+      ? state.camera.zoom / zoomFactor
+      : state.camera.zoom * zoomFactor;
 
-    state.camera.zoom = p.constrain(state.camera.zoom, MIN_ZOOM, MAX_ZOOM);
-
-    // 3. Counter-pan the camera to pin the world to the mouse
-    state.camera.x = p.mouseX - (x * state.camera.zoom);
-    state.camera.y = p.mouseY - (y * state.camera.zoom);
+    setZoom(nextZoom, p.mouseX, p.mouseY);
 
     // Return false to prevent the entire web page from scrolling
     return false; 
