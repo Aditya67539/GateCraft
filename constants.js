@@ -42,6 +42,7 @@ export const GRID_OFFSET = 5;
 export const GRID_SIZE = 20;
 export const MAX_ZOOM = 2;
 export const MIN_ZOOM = 0.5;
+export const ZOOM_FACTOR = 1.1;
 export const SPATIAL_HASH_CELL_SIZE = 200;
 
 // Stroke weights and thicknesses

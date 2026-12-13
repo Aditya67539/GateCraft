@@ -3,14 +3,13 @@ import {
   FREQUENCY,
   GATE_CATEGORIES,
   GRID_SIZE,
-  MAX_ZOOM,
-  MIN_ZOOM,
   PORT_DETECTION_THRESHOLD,
   SIGNAL,
   WAYPOINT_DETECTION_THRESHOLD,
   WIRE_DETECTION_THRESHOLD,
   ROLE,
   BUS_DETECTION_THRESHOLD,
+  ZOOM_FACTOR,
 } from "../constants.js";
 import {
   setCustomWaypoints,
@@ -468,10 +467,9 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       document.activeElement?.blur();
     }
 
-    const zoomFactor = 1.1;
     const nextZoom = event.delta > 0 
-      ? state.camera.zoom / zoomFactor
-      : state.camera.zoom * zoomFactor;
+      ? state.camera.zoom / ZOOM_FACTOR
+      : state.camera.zoom * ZOOM_FACTOR;
 
     setZoom(nextZoom, p.mouseX, p.mouseY);
 
