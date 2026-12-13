@@ -10,14 +10,23 @@ const commonConfig = {
   duration: [800-0],
 }
 
-export function initializeTooltips(container = document) {
-  tippy(container.querySelectorAll('.tooltip-bottom[data-tooltip]'), {
-    ...commonConfig,
-    placement: 'bottom',
-  });
+function attachTooltips(elements, placement) {
+  const uninitialized = Array.from(elements).filter((el) => !el._tippy);
+  if (uninitialized.length === 0) return;
 
-  tippy(container.querySelectorAll('.tooltip-right[data-tooltip]'), {
+  tippy(uninitialized, {
     ...commonConfig,
-    placement: 'right',
+    placement,
+  });
+}
+
+export function initializeTooltips(container = document) {
+  attachTooltips(container.querySelectorAll('.tooltip-bottom[data-tooltip]'), 'bottom');
+  attachTooltips(container.querySelectorAll('.tooltip-right[data-tooltip]'), 'right');
+}
+
+export function destroyTooltips(container) {
+  container.querySelectorAll('[data-tooltip]').forEach((el) => {
+    el._tippy?.destroy();
   });
 }
