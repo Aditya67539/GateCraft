@@ -1,5 +1,5 @@
 import { spawnPrimitiveNode, spawnCompositeNode } from "../render/RenderNode.js";
-import { state, screenToWorld } from "../state.js";
+import { state, screenToWorld, canZoomOut, canZoomIn, onZoomChange, setZoom } from "../state.js";
 import {
   saveCompositeGate,
   loadCompositeGate,
@@ -23,6 +23,7 @@ import { createModal } from "./modal.js";
 import { spawnBusNode } from "../render/BusNode.js";
 import { showMenu, populateFolderSubmenu } from "./contextMenu.js";
 import { undo, redo, canUndo, canRedo, onHistoryChange } from "../history/history.js";
+import { MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR } from "../constants.js";
 
 
 
@@ -373,8 +374,28 @@ const saveAsCompositeBtn = document.getElementById("btn-save-gate");
 const clearBtn = document.getElementById("btn-clear-canvas");
 const settingsBtn = document.getElementById("btn-settings");
 const zoomSlider = document.querySelector(".zoom-slider");
+const zoomOutBtn = document.getElementById("zoom-out-btn");
+const zoomInBtn = document.getElementById("zoom-in-btn");
 const undoBtn = document.getElementById("undo-btn");
 const redoBtn = document.getElementById("redo-btn");
+
+function zoomToSlider(zoom) {
+  return (Math.log(zoom / MIN_ZOOM) / Math.log(MAX_ZOOM / MIN_ZOOM)) * 100;
+}
+
+function sliderToZoom(val) {
+  return MIN_ZOOM * Math.pow(MAX_ZOOM / MIN_ZOOM, val / 100);
+}
+
+function syncZoomControls() {
+  zoomInBtn.classList.toggle("disabled", !canZoomIn());
+  zoomOutBtn.classList.toggle("disabled", !canZoomOut());
+
+  if (zoomSlider) {
+    zoomSlider.value = zoomToSlider(state.camera.zoom);
+    syncZoomSliderFill();
+  }
+}
 
 export function syncZoomSliderFill() {
   if (!zoomSlider) return;
@@ -547,6 +568,23 @@ export function initToolbar(
   onHistoryChange(syncHistoryButtons);
   undoBtn.addEventListener("click", () => undo());
   redoBtn.addEventListener("click", () => redo());
+
+  syncZoomControls();
+  onZoomChange(syncZoomControls);
+
+  zoomOutBtn.addEventListener("click", () => {
+    setZoom(state.camera.zoom / ZOOM_FACTOR, p.width / 2, p.height / 2);
+  });
+
+  zoomInBtn.addEventListener("click", () => {
+    setZoom(state.camera.zoom * ZOOM_FACTOR, p.width / 2, p.height / 2);
+  });
+
+  if (zoomSlider) {
+    zoomSlider.addEventListener("input", () => {
+      setZoom(sliderToZoom(Number(zoomSlider.value)), p.width / 2, p.height / 2);
+    });
+  }
 
   // ─── Save as composite ────────────────────────────────────────
   saveAsCompositeBtn.addEventListener("click", () => saveModal.open());

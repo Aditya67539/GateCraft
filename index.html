@@ -43,7 +43,7 @@
             <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
           </svg>
         </button>
-        <button class="icon-btn" title="Zoom out" aria-label="Zoom out">
+        <button class="icon-btn" id="zoom-out-btn" title="Zoom out" aria-label="Zoom out">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
@@ -51,8 +51,8 @@
             <line x1="8" y1="11" x2="14" y2="11" />
           </svg>
         </button>
-        <input type="range" class="zoom-slider" min="0" max="100" value="50" aria-label="Zoom">
-        <button class="icon-btn" title="Zoom in" aria-label="Zoom in">
+        <input type="range" class="zoom-slider" min="0" max="100" value="50" step="any" aria-label="Zoom">
+        <button class="icon-btn" id="zoom-in-btn" title="Zoom in" aria-label="Zoom in">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
