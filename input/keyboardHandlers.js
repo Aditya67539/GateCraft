@@ -1,6 +1,7 @@
-import { state } from "../state.js";
+import { setZoom, state } from "../state.js";
 import { toggleSidebar } from "../ui/toolbar.js";
 import { undo, redo } from "../history/history.js";
+import { ZOOM_FACTOR } from "../constants.js";
 
 function buildKeyCombo(p) {
   const parts = [];
@@ -20,6 +21,8 @@ export function registerKeyboardHandlers(p, circuit, renderNodes, wires, actions
     "control+,": () => actions.openSettings(),
     "control+z": () => undo(),
     "control+shift+z": () => redo(),
+    "control+=": () => setZoom(state.camera.zoom * ZOOM_FACTOR, p.mouseX, p.mouseY),
+    "control+-": () => setZoom(state.camera.zoom / ZOOM_FACTOR, p.mouseX, p.mouseY),
   }
 
   p.keyPressed = function (event) {
