@@ -76,6 +76,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
   const { gateSpatialHash, wireSpatialHash, busSpatialHash } = spatialHashes;
 
   p.mousePressed = function (event) {
+    if (event.target !== p.canvas) return;
     rightClicked = false;
     if (state.ui.labelEditing) return;
 
