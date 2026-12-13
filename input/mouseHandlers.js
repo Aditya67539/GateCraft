@@ -3,14 +3,13 @@ import {
   FREQUENCY,
   GATE_CATEGORIES,
   GRID_SIZE,
-  MAX_ZOOM,
-  MIN_ZOOM,
   PORT_DETECTION_THRESHOLD,
   SIGNAL,
   WAYPOINT_DETECTION_THRESHOLD,
   WIRE_DETECTION_THRESHOLD,
   ROLE,
   BUS_DETECTION_THRESHOLD,
+  ZOOM_FACTOR,
 } from "../constants.js";
 import {
   setCustomWaypoints,
@@ -40,7 +39,7 @@ import {
   hideAllMenus,
   showMenu,
 } from "../ui/contextMenu.js";
-import { state, screenToWorld, worldToScreen } from "../state.js";
+import { state, screenToWorld, worldToScreen, setZoom } from "../state.js";
 import { showToast } from "../ui/toast.js";
 import { performCommand } from "../history/history.js";
 import { loadCompositeGate, buildCircuitFromData } from "../persistence.js";
@@ -77,6 +76,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
   const { gateSpatialHash, wireSpatialHash, busSpatialHash } = spatialHashes;
 
   p.mousePressed = function (event) {
+    if (event.target !== p.canvas) return;
     rightClicked = false;
     if (state.ui.labelEditing) return;
 
@@ -463,27 +463,17 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
   }
 
   p.mouseWheel = function(event) {
+    if (event.target !== p.canvas) return;
     // Dismiss label editor on zoom — blur triggers commit → cleanup
     if (state.ui.labelEditing) {
       document.activeElement?.blur();
     }
 
-    // 1. Where are we looking BEFORE the zoom?
-    const { x, y } = screenToWorld(p.mouseX, p.mouseY);
+    const nextZoom = event.delta > 0 
+      ? state.camera.zoom / ZOOM_FACTOR
+      : state.camera.zoom * ZOOM_FACTOR;
 
-    // 2. Calculate the new zoom level
-    const zoomFactor = 1.1;
-    if (event.delta > 0) {
-      state.camera.zoom /= zoomFactor; // Scroll down = Zoom out
-    } else {
-      state.camera.zoom *= zoomFactor; // Scroll up = Zoom in
-    }
-
-    state.camera.zoom = p.constrain(state.camera.zoom, MIN_ZOOM, MAX_ZOOM);
-
-    // 3. Counter-pan the camera to pin the world to the mouse
-    state.camera.x = p.mouseX - (x * state.camera.zoom);
-    state.camera.y = p.mouseY - (y * state.camera.zoom);
+    setZoom(nextZoom, p.mouseX, p.mouseY);
 
     // Return false to prevent the entire web page from scrolling
     return false; 

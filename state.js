@@ -1,3 +1,5 @@
+import { MAX_ZOOM, MIN_ZOOM } from "./constants.js";
+
 export const state = {
   camera: { x: 0, y: 0, zoom: 1, isPanning: false },
 
@@ -141,4 +143,32 @@ export function worldToScreen(wx, wy) {
     x: wx * state.camera.zoom + state.camera.x,
     y: wy * state.camera.zoom + state.camera.y,
   };
+}
+
+
+const zoomListeners = new Set();
+
+export function canZoomIn() {
+  return state.camera.zoom < MAX_ZOOM;
+}
+
+export function canZoomOut() {
+  return state.camera.zoom > MIN_ZOOM;
+}
+
+export function onZoomChange(fn) {
+  zoomListeners.add(fn);
+  return () => zoomListeners.delete(fn);
+}
+
+export function setZoom(nextZoom, anchorX = 0, anchorY = 0) {
+  const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoom));
+  if (clamped === state.camera.zoom) return;
+
+  const { x, y } = screenToWorld(anchorX, anchorY);
+  state.camera.zoom = clamped;
+  state.camera.x = anchorX - x * state.camera.zoom;
+  state.camera.y = anchorY - y * state.camera.zoom;
+
+  for (const fn of zoomListeners) fn();
 }
