@@ -79,6 +79,7 @@ export function registerContextMenuActions({
           wireSpatialHash,
         );
         performCommand(removeGateCommand);
+        state.interaction.target = null;
       }
     });
   });
