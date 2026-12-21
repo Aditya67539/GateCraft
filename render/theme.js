@@ -67,7 +67,7 @@ const darkPalette = {
     hex: "#2A2A33", 
     gradientTop: "#32323a", 
     gradientBottom: "#25252E",
-    stroke: "#3f3f46",       // subtle — gradient already defines the shape
+    stroke: "#767682",       // subtle light border — defines the shape against dark canvas
   },
   panel:   { hex: "#141416" },
   surface: { hex: "#222226" },
@@ -82,7 +82,7 @@ const lightPalette = {
     hex: "#ffffff", 
     gradientTop: "#ffffff", 
     gradientBottom: "#eef0f4",
-    stroke: "#c3c8d1",       // load-bearing — defines the edge against base
+    stroke: "#7e8694",       // load-bearing — defines the edge against base
   },
   panel:   { hex: "#f8f9fb" },
   surface: { hex: "#e2e5ea" },
