@@ -238,6 +238,17 @@ export function applyTheme(theme) {
           if (typeof val.alpha === "number") {
             root.style.setProperty(`--${newPrefix}-alpha`, val.alpha);
           }
+          // Expose additional color tokens (e.g., logic.stroke, gradientTop, gradientBottom)
+          for (const subKey in val) {
+            if (
+              val.hasOwnProperty(subKey) &&
+              subKey !== "hex" &&
+              typeof val[subKey] === "string" &&
+              val[subKey].startsWith("#")
+            ) {
+              root.style.setProperty(`--${newPrefix}-${subKey}`, val[subKey]);
+            }
+          }
         } else if (typeof val === "object") {
           flatten(val, newPrefix);
         }

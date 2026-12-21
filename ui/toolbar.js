@@ -490,6 +490,160 @@ newFolderModal.addEventListener("click", e => {
   if (e.target === newFolderModal) closeNewFolderModal();
 });
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const GATE_ICON_TYPES = new Set(["and", "or", "not", "nor", "nand", "xor", "xnor"]);
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function createGateIconSvg(type) {
+  const x0 = 20;
+  const x1 = 52;
+  const y0 = 4;
+  const y1 = 30;
+  const h = y1 - y0;
+  const cy = (y0 + y1) / 2;
+  const leftPortX = 10;
+  const rightPortX = 62;
+  const portR = 2.8;
+  const bubbleR = 2.6;
+  const bodyEndX = x1 - bubbleR * 2;
+  const bubbleCx = x1 - bubbleR;
+  const orCtrlX = 8.4;
+  const xorGap = 4.4;
+
+  const isInverted = type === "not" || type === "nor" || type === "nand" || type === "xnor";
+  const isXor = type === "xor" || type === "xnor";
+  const isOrFamily = type === "or" || type === "nor" || isXor;
+  const endX = isInverted ? bodyEndX : x1;
+  const startX = isXor ? x0 + xorGap : x0;
+
+  const svg = createSvgEl("svg", {
+    class: "gate-card-icon",
+    viewBox: "0 0 72 34",
+    "aria-hidden": "true",
+  });
+
+  // Vertical gradient matching the canvas gate fill
+  const gradId = `gate-icon-grad-${type}`;
+  const defs = createSvgEl("defs");
+  const grad = createSvgEl("linearGradient", { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(
+    createSvgEl("stop", {
+      offset: "0%",
+      style: "stop-color: var(--theme-gates-logic-gradientTop, var(--theme-gates-logic, #32323a))",
+    }),
+    createSvgEl("stop", {
+      offset: "100%",
+      style: "stop-color: var(--theme-gates-logic-gradientBottom, var(--theme-gates-logic, #25252E))",
+    }),
+  );
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // Input and output leads
+  const inputYs = type === "not" ? [cy] : [11, 23];
+  for (const py of inputYs) {
+    let attachX = x0;
+    if (isOrFamily) {
+      const t = (py - y0) / h;
+      attachX = x0 + 2 * t * (1 - t) * orCtrlX;
+    }
+    svg.appendChild(createSvgEl("line", {
+      class: "gate-lead",
+      x1: leftPortX,
+      y1: py,
+      x2: attachX.toFixed(2),
+      y2: py,
+    }));
+  }
+  svg.appendChild(createSvgEl("line", {
+    class: "gate-lead",
+    x1: x1,
+    y1: cy,
+    x2: rightPortX,
+    y2: cy,
+  }));
+
+  // Detached tail arc for XOR / XNOR
+  if (isXor) {
+    svg.appendChild(createSvgEl("path", {
+      class: "gate-arc",
+      d: `M${x0} ${y0} Q${x0 + orCtrlX} ${cy} ${x0} ${y1}`,
+    }));
+  }
+
+  // Gate body path
+  let d;
+  if (type === "not") {
+    d = `M${x0} 5 L${endX} ${cy} L${x0} 29 Z`;
+  } else if (isOrFamily) {
+    const bw = endX - startX;
+    const cp1x = (startX + bw * 0.45).toFixed(2);
+    const cp2x = (startX + bw * 0.80).toFixed(2);
+    const yTop = (y0 + h * 0.20).toFixed(2);
+    const yBot = (y0 + h * 0.80).toFixed(2);
+    d = `M${startX} ${y0} C${cp1x} ${y0} ${cp2x} ${yTop} ${endX} ${cy} ` +
+        `C${cp2x} ${yBot} ${cp1x} ${y1} ${startX} ${y1} Q${startX + orCtrlX} ${cy} ${startX} ${y0} Z`;
+  } else {
+    const rx = Math.min(h / 2, (endX - x0) * 0.55);
+    const splitX = (endX - rx).toFixed(2);
+    d = `M${x0} ${y0} H${splitX} A${rx} ${h / 2} 0 0 1 ${splitX} ${y1} H${x0} Z`;
+  }
+  svg.appendChild(createSvgEl("path", {
+    class: "gate-body",
+    d,
+    fill: `url(#${gradId})`,
+  }));
+
+  if (isInverted) {
+    svg.appendChild(createSvgEl("circle", {
+      class: "gate-body",
+      cx: bubbleCx,
+      cy,
+      r: bubbleR,
+      fill: `url(#${gradId})`,
+    }));
+  }
+
+  // Port dots drawn last so rings sit cleanly over lead tips
+  for (const py of inputYs) {
+    svg.appendChild(createSvgEl("circle", {
+      class: "gate-port",
+      cx: leftPortX,
+      cy: py,
+      r: portR,
+    }));
+  }
+  svg.appendChild(createSvgEl("circle", {
+    class: "gate-port",
+    cx: rightPortX,
+    cy,
+    r: portR,
+  }));
+
+  return svg;
+}
+
+function decorateGateButtons() {
+  document.querySelectorAll("#section-gates .addComponent").forEach(button => {
+    const type = button.dataset.type;
+    if (!GATE_ICON_TYPES.has(type) || button.querySelector(".gate-card-icon")) return;
+
+    const labelText = button.textContent.trim();
+    const label = document.createElement("span");
+    label.className = "gate-card-label";
+    label.textContent = labelText;
+
+    button.replaceChildren(createGateIconSvg(type), label);
+  });
+}
+
 // ─── Main init ──────────────────────────────────────────────────
 export function initToolbar(
   p,
@@ -538,6 +692,8 @@ export function initToolbar(
     overlay: settingsOverlay,
     onOpen: () => { renderThemeGrid(); },
   });
+
+  decorateGateButtons();
 
   // Built-in component buttons
   document.querySelectorAll(".addComponent").forEach(button => {
