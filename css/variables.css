@@ -1,0 +1,22 @@
+/* ─── Design Tokens & Theme Variables ──────────────────────── */
+:root {
+  --bg: var(--theme-canvas-bg, #0F172A);
+  --bg-grid: var(--theme-canvas-grid, #1E293B);
+  --surface: rgba(var(--theme-surface-bg-rgb, 30, 41, 59), 0.72);
+  --surface-hov: rgba(var(--theme-surface-bg-rgb, 30, 41, 59), 0.90);
+  --border: rgba(var(--theme-ui-border-rgb, 255, 255, 255), var(--theme-ui-border-alpha, 0.10));
+  --border-hov: rgba(var(--theme-ui-borderHover-rgb, 255, 255, 255), var(--theme-ui-borderHover-alpha, 0.22));
+  --text: var(--theme-text-primary, #F8FAFC);
+  --text-muted: var(--theme-text-muted, #94a3b8);
+  --text-inverse: var(--theme-text-inverse, #141417);
+  --accent: var(--theme-accent, #6366F1);
+  --danger: var(--theme-danger, #ef4444);
+  --overlay: rgba(var(--theme-ui-overlay-rgb, 255, 255, 255), var(--theme-ui-overlay-alpha, 0.05));
+  --overlay-hov: rgba(var(--theme-ui-overlayHover-rgb, 255, 255, 255), var(--theme-ui-overlayHover-alpha, 0.10));
+  --topbar-h: 52px;
+  --sidebar-w: 256px;
+  --radius: 10px;
+  --blur: blur(22px) saturate(180%);
+  --font-family: var(--theme-font-family, 'Inter', system-ui, sans-serif);
+}
+

@@ -24,6 +24,7 @@ import { spawnBusNode } from "../render/BusNode.js";
 import { showMenu, populateFolderSubmenu } from "./contextMenu.js";
 import { undo, redo, canUndo, canRedo, onHistoryChange } from "../history/history.js";
 import { MIN_ZOOM, MAX_ZOOM, ZOOM_FACTOR } from "../constants.js";
+import { initializeTooltips, destroyTooltips } from "./domTooltips.js";
 
 
 
@@ -236,33 +237,20 @@ document.querySelectorAll(".sidebar-section-header").forEach(header => {
 const compositeSection = document.getElementById("composite-section");
 const compositeFoldersContainer = document.getElementById("composite-folders-container");
 
-// ─── Custom tooltip ───────────────────────────────────────────
-const tooltip = document.getElementById("sidebar-tooltip");
-let _tooltipTimeout = null;
-
-function showTooltip(e, text) {
-  clearTimeout(_tooltipTimeout);
-  tooltip.textContent = text;
-  tooltip.classList.add("visible");
-  positionTooltip(e);
-}
-
-function positionTooltip(e) {
-  const x = Math.min(e.clientX + 10, window.innerWidth - tooltip.offsetWidth - 10);
-  const y = e.clientY - tooltip.offsetHeight - 8;
-  tooltip.style.left = `${x}px`;
-  tooltip.style.top = `${Math.max(y, 4)}px`;
-}
-
-function hideTooltip() {
-  _tooltipTimeout = setTimeout(() => {
-    tooltip.classList.remove("visible");
-  }, 50);
-}
-
 export const collapsedFolders = new Set();
 
+function isTextTruncated(el) {
+  if (el.clientWidth <= 0) return false;
+  if (el.scrollWidth > el.clientWidth) return true;
+  const style = getComputedStyle(el);
+  const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().width > el.clientWidth - padX + 0.5;
+}
+
 export function refreshCompositeSection(p = null) {
+  destroyTooltips(compositeFoldersContainer);
   compositeFoldersContainer.innerHTML = "";
 
   const folders = listCompositeFolders();
@@ -278,6 +266,7 @@ export function refreshCompositeSection(p = null) {
 
   const folderIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
   const chevronSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+  const compositeButtons = [];
 
   folders.forEach(folderName => {
     const gates = listGatesInFolder(folderName);
@@ -346,20 +335,10 @@ export function refreshCompositeSection(p = null) {
               populateFolderSubmenu(name);
             }
           });
-        })
-
-        // Custom tooltip on hover (only if text is truncated)
-        btn.addEventListener("mouseenter", (e) => {
-          if (btn.scrollWidth > btn.clientWidth) {
-            showTooltip(e, name);
-          }
         });
-        btn.addEventListener("mousemove", (e) => {
-          if (tooltip.classList.contains("visible")) positionTooltip(e);
-        });
-        btn.addEventListener("mouseleave", hideTooltip);
 
         grid.appendChild(btn);
+        compositeButtons.push(btn);
       });
 
       content.appendChild(grid);
@@ -368,6 +347,16 @@ export function refreshCompositeSection(p = null) {
     folderEl.appendChild(content);
     compositeFoldersContainer.appendChild(folderEl);
   });
+
+  // Measure truncation only after buttons are mounted in the DOM so layout widths exist.
+  for (const btn of compositeButtons) {
+    if (isTextTruncated(btn)) {
+      btn.classList.add("tooltip-right");
+      btn.dataset.tooltip = btn.textContent;
+    }
+  }
+
+  initializeTooltips(compositeFoldersContainer);
 }
 
 const saveAsCompositeBtn = document.getElementById("btn-save-gate");
@@ -613,36 +602,6 @@ export function initToolbar(
 
   // Initial population of composite section
   refreshCompositeSection(p);
-
-  // ─── Global custom tooltip for all [title] elements ───────────
-  // Replaces native browser tooltips with the styled glassmorphism tooltip.
-  // Converts title → data-tooltip on first hover to suppress the native tooltip.
-  document.addEventListener("mouseenter", (e) => {
-    if (!(e.target instanceof Element)) return;
-    const el = e.target.closest("[title], [data-tooltip]");
-    if (!el) return;
-
-    // On first encounter, move title → data-tooltip to suppress native tooltip
-    if (el.hasAttribute("title")) {
-      el.dataset.tooltip = el.getAttribute("title");
-      el.removeAttribute("title");
-    }
-
-    const text = el.dataset.tooltip;
-    if (text) showTooltip(e, text);
-  }, true);
-
-  document.addEventListener("mousemove", (e) => {
-    if (tooltip.classList.contains("visible")) {
-      positionTooltip(e);
-    }
-  }, true);
-
-  document.addEventListener("mouseleave", (e) => {
-    if (!(e.target instanceof Element)) { hideTooltip(); return; }
-    const el = e.target.closest("[data-tooltip]");
-    if (el) hideTooltip();
-  }, true);
 
   return {
     openSaveModal: () => saveModal.open(),

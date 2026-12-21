@@ -1,0 +1,101 @@
+/* ─── Tippy.js Custom GateCraft Theme ────────────────────────── */
+.tippy-box[data-theme~="gatecraft"] {
+  --tippy-bg: rgba(var(--theme-panel-bg-rgb, 20, 20, 22), 0.92);
+  --tippy-border: var(--border-hov);
+
+  background-color: var(--tippy-bg);
+  background-clip: padding-box;
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--tippy-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(var(--theme-ui-border-rgb, 255, 255, 255), 0.05) inset;
+}
+
+.tippy-box[data-theme~="gatecraft"] > .tippy-content {
+  padding: 6px 10px;
+}
+
+.tippy-box[data-theme~="gatecraft"] > .tippy-arrow {
+  width: 12px;
+  height: 12px;
+}
+
+.tippy-box[data-theme~="gatecraft"] > .tippy-arrow::before,
+.tippy-box[data-theme~="gatecraft"] > .tippy-arrow::after {
+  content: "";
+  position: absolute;
+  border-color: transparent;
+  border-style: solid;
+}
+
+.tippy-box[data-theme~="gatecraft"] > .tippy-arrow::after {
+  z-index: -1;
+}
+
+/* Top placement (arrow at bottom pointing down) */
+.tippy-box[data-theme~="gatecraft"][data-placement^="top"] > .tippy-arrow::before {
+  bottom: -6px;
+  left: 0;
+  border-width: 6px 6px 0;
+  border-top-color: var(--tippy-bg);
+}
+
+.tippy-box[data-theme~="gatecraft"][data-placement^="top"] > .tippy-arrow::after {
+  bottom: -7px;
+  left: 0;
+  border-width: 6px 6px 0;
+  border-top-color: var(--tippy-border);
+}
+
+/* Bottom placement (arrow at top pointing up) */
+.tippy-box[data-theme~="gatecraft"][data-placement^="bottom"] > .tippy-arrow::before {
+  top: -6px;
+  left: 0;
+  border-width: 0 6px 6px;
+  border-bottom-color: var(--tippy-bg);
+}
+
+.tippy-box[data-theme~="gatecraft"][data-placement^="bottom"] > .tippy-arrow::after {
+  top: -7px;
+  left: 0;
+  border-width: 0 6px 6px;
+  border-bottom-color: var(--tippy-border);
+}
+
+/* Left placement (arrow at right pointing right) */
+.tippy-box[data-theme~="gatecraft"][data-placement^="left"] > .tippy-arrow::before {
+  right: -6px;
+  top: 0;
+  border-width: 6px 0 6px 6px;
+  border-left-color: var(--tippy-bg);
+}
+
+.tippy-box[data-theme~="gatecraft"][data-placement^="left"] > .tippy-arrow::after {
+  right: -7px;
+  top: 0;
+  border-width: 6px 0 6px 6px;
+  border-left-color: var(--tippy-border);
+}
+
+/* Right placement (arrow at left pointing left) */
+.tippy-box[data-theme~="gatecraft"][data-placement^="right"] > .tippy-arrow::before {
+  left: -6px;
+  top: 0;
+  border-width: 6px 6px 6px 0;
+  border-right-color: var(--tippy-bg);
+}
+
+.tippy-box[data-theme~="gatecraft"][data-placement^="right"] > .tippy-arrow::after {
+  left: -7px;
+  top: 0;
+  border-width: 6px 6px 6px 0;
+  border-right-color: var(--tippy-border);
+}

@@ -1,3 +1,5 @@
+@import "./variables.css";
+
 /* ─── Reset & base ─────────────────────────────────────────── */
 *,
 *::before,
@@ -5,27 +7,6 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-}
-
-:root {
-  --bg: var(--theme-canvas-bg, #0F172A);
-  --bg-grid: var(--theme-canvas-grid, #1E293B);
-  --surface: rgba(var(--theme-surface-bg-rgb, 30, 41, 59), 0.72);
-  --surface-hov: rgba(var(--theme-surface-bg-rgb, 30, 41, 59), 0.90);
-  --border: rgba(var(--theme-ui-border-rgb, 255, 255, 255), var(--theme-ui-border-alpha, 0.10));
-  --border-hov: rgba(var(--theme-ui-borderHover-rgb, 255, 255, 255), var(--theme-ui-borderHover-alpha, 0.22));
-  --text: var(--theme-text-primary, #F8FAFC);
-  --text-muted: var(--theme-text-muted, #94a3b8);
-  --text-inverse: var(--theme-text-inverse, #141417);
-  --accent: var(--theme-accent, #6366F1);
-  --danger: var(--theme-danger, #ef4444);
-  --overlay: rgba(var(--theme-ui-overlay-rgb, 255, 255, 255), var(--theme-ui-overlay-alpha, 0.05));
-  --overlay-hov: rgba(var(--theme-ui-overlayHover-rgb, 255, 255, 255), var(--theme-ui-overlayHover-alpha, 0.10));
-  --topbar-h: 52px;
-  --sidebar-w: 256px;
-  --radius: 10px;
-  --blur: blur(22px) saturate(180%);
-  --font-family: var(--theme-font-family, 'Inter', system-ui, sans-serif);
 }
 
 html,
@@ -544,6 +525,7 @@ body {
   cursor: pointer;
   display: flex;
   align-items: center;
+  height: 34px;
   gap: 6px;
   padding: 6px 13px;
   border-radius: 8px;
@@ -964,32 +946,6 @@ body {
   height: 1px;
   background: rgba(255, 255, 255, 0.07);
   margin: 3px 8px;
-}
-
-/* ─── Custom Tooltip ───────────────────────────────────────────── */
-.sidebar-tooltip {
-  position: fixed;
-  z-index: 250;
-  pointer-events: none;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: rgba(var(--theme-panel-bg-rgb, 22, 32, 54), 0.88);
-  backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.sidebar-tooltip.visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* ─── Save-as-Gate Modal ───────────────────────────────────────── */

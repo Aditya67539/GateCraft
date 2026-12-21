@@ -32,7 +32,8 @@
   },
   "dependencies": {
     "mitata": "^1.0.34",
-    "p5": "^2.3.0"
+    "p5": "^2.3.0",
+    "tippy.js": "^6.3.7"
   },
   "imports": {
     "#wasmLoader": {
