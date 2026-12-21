@@ -193,7 +193,33 @@ export function drawGate(node, p, theme, options = {}) {
     useGradient = true;
   }
 
-  if (useGradient && theme.gates.logic.gradientTop) {
+  const gatePath = gate.category === GATE_CATEGORIES.PRIMITIVE
+    ? getGatePath(gate.type, node.width, node.height)
+    : null;
+
+  if (gatePath) {
+    // Use Canvas 2D API with the cached Path2D in local gate coordinates
+    const ctx = p.drawingContext;
+    ctx.save();
+    ctx.translate(node.x, node.y);
+    if (useGradient && theme.gates.logic.gradientTop) {
+      const grad = ctx.createLinearGradient(0, 0, 0, node.height);
+      grad.addColorStop(0, theme.gates.logic.gradientTop);
+      grad.addColorStop(1, theme.gates.logic.gradientBottom);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = color;
+    }
+    ctx.fill(gatePath);
+    if (theme.gates.logic.stroke) {
+      ctx.strokeStyle = theme.gates.logic.stroke;
+      ctx.lineWidth = GATE_STROKE_WEIGHT;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke(gatePath);
+    }
+    ctx.restore();
+  } else if (useGradient && theme.gates.logic.gradientTop) {
     // Use Canvas 2D API for a vertical gradient fill + stroke
     const ctx = p.drawingContext;
     const grad = ctx.createLinearGradient(
@@ -277,7 +303,7 @@ export function drawGate(node, p, theme, options = {}) {
     gate.type === "clock"
   ) {
     drawClockWave(node, stateKey, theme, p);
-  } else {
+  } else if (!gatePath) {
     p.text(gateDisplayText, node.x + node.width / 2, node.y + node.height / 2);
   }
 
@@ -724,7 +750,8 @@ function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
 
   for (let i = 0; i < totalInputs; i++) {
     const port = renderNode.getInputPortPositionByIndex(i, totalInputs);
-    drawPin(p, gateEdgeX, port.y, port.x, port.y, pinColor);
+    const pinStartX = gateEdgeX + getInputPinOffsetX(renderNode, port.y);
+    drawPin(p, pinStartX, port.y, port.x, port.y, pinColor);
     p.fill(theme.accent.hex);
     p.stroke(theme.text.primary.hex);
     const isHovering = highlightedPortIndex === i;
@@ -924,4 +951,128 @@ export function setFont(theme, p) {
     const fontName = theme.font.family.split(",")[0].replace(/'/g, "").trim();
     p.textFont(fontName);
   }
+}
+
+
+const pathCache = new Map();
+
+const GATE_SHAPE_TYPES = new Set([
+  "and", "or", "not", "nor", "nand", "xor", "xnor",
+]);
+
+const CURVED_BACK_GATE_TYPES = new Set([
+  "or", "nor", "xor", "xnor",
+]);
+
+function getOrBackCtrlX(w, h) {
+  return Math.min(h * 0.28, w * 0.26);
+}
+
+function getInputPinOffsetX(renderNode, portY) {
+  const gate = renderNode.gate;
+  if (
+    gate.category !== GATE_CATEGORIES.PRIMITIVE ||
+    !CURVED_BACK_GATE_TYPES.has(gate.type) ||
+    renderNode.height <= 0
+  ) {
+    return 0;
+  }
+  const t = (portY - renderNode.y) / renderNode.height;
+  return 2 * t * (1 - t) * getOrBackCtrlX(renderNode.width, renderNode.height);
+}
+
+function getGatePath(type, w, h) {
+  if (!GATE_SHAPE_TYPES.has(type)) return null;
+  const key = `${type}:${w}:${h}`;
+  let path = pathCache.get(key);
+  if (!path) {
+    path = buildGatePath(type, w, h);
+    pathCache.set(key, path);
+  }
+  return path;
+}
+
+function addAndBody(path, endX, h) {
+  const arcRx = Math.min(h / 2, endX * 0.55);
+  const splitX = endX - arcRx;
+
+  path.moveTo(0, 0);
+  path.lineTo(splitX, 0);
+  path.ellipse(splitX, h / 2, arcRx, h / 2, 0, -Math.PI / 2, Math.PI / 2);
+  path.lineTo(0, h);
+  path.closePath();
+}
+
+function addOrBody(path, startX, endX, h, backCtrlX) {
+  const bodyW = endX - startX;
+  const cp1x = startX + bodyW * 0.45;
+  const cp2x = startX + bodyW * 0.80;
+
+  path.moveTo(startX, 0);
+  path.bezierCurveTo(cp1x, 0, cp2x, h * 0.20, endX, h / 2);
+  path.bezierCurveTo(cp2x, h * 0.80, cp1x, h, startX, h);
+  path.quadraticCurveTo(startX + backCtrlX, h / 2, startX, 0);
+  path.closePath();
+}
+
+function addInversionBubble(path, w, h, bubbleR) {
+  const cx = w - bubbleR;
+  const cy = h / 2;
+
+  path.moveTo(cx + bubbleR, cy);
+  path.arc(cx, cy, bubbleR, 0, Math.PI * 2);
+  path.closePath();
+}
+
+function addXorTailArc(path, h, backCtrlX) {
+  // Trace forward and back so ctx.fill(path) encloses zero area on the open arc.
+  path.moveTo(0, 0);
+  path.quadraticCurveTo(backCtrlX, h / 2, 0, h);
+  path.quadraticCurveTo(backCtrlX, h / 2, 0, 0);
+}
+
+function buildGatePath(type, w, h) {
+  const path = new Path2D();
+  const bubbleR = Math.min(5, w * 0.12, h * 0.2);
+  const xorGap = Math.min(6, w * 0.1);
+  const backCtrlX = getOrBackCtrlX(w, h);
+
+  switch (type) {
+    case "and":
+      addAndBody(path, w, h);
+      break;
+    case "or":
+      addOrBody(path, 0, w, h, backCtrlX);
+      break;
+    case "not": {
+      const tipX = w - bubbleR * 2;
+      path.moveTo(0, 0);
+      path.lineTo(tipX, h / 2);
+      path.lineTo(0, h);
+      path.closePath();
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    }
+    case "nor":
+      addOrBody(path, 0, w - bubbleR * 2, h, backCtrlX);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    case "nand":
+      addAndBody(path, w - bubbleR * 2, h);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    case "xor":
+      addXorTailArc(path, h, backCtrlX);
+      addOrBody(path, xorGap, w, h, backCtrlX);
+      break;
+    case "xnor":
+      addXorTailArc(path, h, backCtrlX);
+      addOrBody(path, xorGap, w - bubbleR * 2, h, backCtrlX);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    default:
+      return null;
+  }
+
+  return path;
 }
