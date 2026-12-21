@@ -7,7 +7,7 @@ const commonConfig = {
   content: (reference) => reference.dataset.tooltip,
   arrow: true,
   theme: 'gatecraft',
-  duration: [800-0],
+  duration: [800, 0],
 }
 
 function attachTooltips(elements, placement) {
