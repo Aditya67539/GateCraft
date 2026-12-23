@@ -1,4 +1,4 @@
-import { GATE_CATEGORIES, PORT_DETECTION_THRESHOLD, TOOLTIP_FADE_SPEED, ROLE } from "../constants.js";
+import { GATE_CATEGORIES, PORT_DETECTION_THRESHOLD, TOOLTIP_FADE_SPEED, ROLE, PRIMITIVE_GATE_DEFS } from "../constants.js";
 import { state } from "../state.js";
 import { dist } from "../render/wireGeometry.js";
 
@@ -23,24 +23,7 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestInputPort.position;
-
-      if (
-        gate.category === GATE_CATEGORIES.COMPOSITE &&
-        gate.internalInputs &&
-        gate.internalInputs[j] &&
-        gate.internalInputs[j].label
-      ) {
-        state.ui.tooltip.label = gate.internalInputs[j].label;
-      } else if (
-        gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        gate.type === "Tri-state Buffer"
-      ) {
-        if (j === 0) state.ui.tooltip.label = "enable";
-        else if (j === 1) state.ui.tooltip.label = "data";
-        else state.ui.tooltip.label = "in";
-      } else {
-        state.ui.tooltip.label = "in";
-      }
+      state.ui.tooltip.label = getPortLabel(gate, j, "input");
       state.ui.tooltip.port.type = "input";
       break;
     }
@@ -59,17 +42,7 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestOutputPort.position;
-
-      if (
-        gate.category === GATE_CATEGORIES.COMPOSITE &&
-        gate.internalOutputs &&
-        gate.internalOutputs[j] &&
-        gate.internalOutputs[j].label
-      ) {
-        state.ui.tooltip.label = gate.internalOutputs[j].label;
-      } else {
-        state.ui.tooltip.label = "out";
-      }
+      state.ui.tooltip.label = getPortLabel(gate, j, "output");
       state.ui.tooltip.port.type = "output";
       break;
     }
@@ -130,4 +103,25 @@ export function findClosestPort(mx, my, count, getPos, threshold) {
     }
   }
   return best;
+}
+
+
+function getPortLabel(gate, portIndex, portType) {
+  if (portType !== "input" && portType !== "output") return null;
+
+  if (gate.category === GATE_CATEGORIES.PRIMITIVE) {
+    const port = portType === "input"
+      ? PRIMITIVE_GATE_DEFS[gate.type].inputs[portIndex]
+      : PRIMITIVE_GATE_DEFS[gate.type].outputs[portIndex];
+
+    if (port.label) return port.label;
+    return portType === "input" ? "in" : "out";
+  } else if (gate.category === GATE_CATEGORIES.COMPOSITE) {
+    const port = portType === "input"
+      ? gate.internalInputs[portIndex]
+      : gate.internalOutputs[portIndex];
+    
+    if (port.label) return port.label;
+    return portType === "input" ? "in" : "out";
+  }
 }
