@@ -16,18 +16,113 @@ export const SIGNAL_MAP = Object.freeze({
   [SIGNAL.Z]:    Object.freeze({ key: "z", label: "Z" }),
   [SIGNAL.E]:    Object.freeze({ key: "e", label: "E" }),
 });
-export const PRIMITIVE_GATE_DEFS = Object.freeze({
-  and:         Object.freeze({ inputs: 2, outputs: 1 }),
-  or:          Object.freeze({ inputs: 2, outputs: 1 }),
-  not:         Object.freeze({ inputs: 1, outputs: 1 }),
-  nand:        Object.freeze({ inputs: 2, outputs: 1 }),
-  nor:         Object.freeze({ inputs: 2, outputs: 1 }),
-  xor:         Object.freeze({ inputs: 2, outputs: 1 }),
-  xnor:        Object.freeze({ inputs: 2, outputs: 1 }),
-  input:       Object.freeze({ inputs: 0, outputs: 1 }),
-  output:      Object.freeze({ inputs: 1, outputs: 0 }),
-  "seven-seg": Object.freeze({ inputs: 8, outputs: 0 }),
-  "Tri-state Buffer": Object.freeze({ inputs: 2, outputs: 1 }),
+export const PRIMITIVE_GATE_DEFS = deepFreeze({
+  and: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  or: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  not: {
+    inputs: [
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  nand: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  nor: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  xor: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  xnor: {
+    inputs: [
+      { side: "left" },
+      { side: "left" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  input: {
+    inputs: [],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
+  output: {
+    inputs: [
+      { side: "left" },
+    ],
+    outputs: [],
+  },
+
+  "seven-seg": {
+    inputs: [
+      { side: "left", label: "a" },
+      { side: "left", label: "b" },
+      { side: "left", label: "c" },
+      { side: "left", label: "d" },
+      { side: "left", label: "e" },
+      { side: "left", label: "f" },
+      { side: "left", label: "g" },
+      { side: "left", label: "h" },
+    ],
+    outputs: [],
+  },
+
+  "Tri-state Buffer": {
+    inputs: [
+      { side: "top",  label: "enable" },
+      { side: "left", label: "data" },
+    ],
+    outputs: [
+      { side: "right" },
+    ],
+  },
 });
 export const ROLE = Object.freeze({
   ANY:    0,
@@ -119,3 +214,17 @@ export const MAX_THRESHOLD = Math.max(
   WIRE_DETECTION_THRESHOLD,
   BUS_DETECTION_THRESHOLD,
 );
+
+
+function deepFreeze(obj) {
+  if (obj === null || typeof obj !== "object" || Object.isFrozen(obj)) return obj;
+  Object.freeze(obj);
+
+  Object.values(obj).forEach(value => {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      deepFreeze(value);
+    }
+  });
+
+  return obj;
+}
