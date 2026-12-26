@@ -646,12 +646,31 @@ function getPortSide(gate, portType, index) {
   return list?.[index]?.side || (portType === "input" ? "left" : "right");
 }
 
+function getTrianglePinOffsetY(renderNode, portX) {
+  const gate = renderNode.gate;
+  if (
+    gate.category !== GATE_CATEGORIES.PRIMITIVE ||
+    gate.type !== "Tri-state Buffer" ||
+    renderNode.width <= 0
+  ) {
+    return 0;
+  }
+  const localX = Math.max(0, Math.min(renderNode.width, portX - renderNode.x));
+  return (renderNode.height / 2) * (localX / renderNode.width) + GATE_STROKE_WEIGHT * 0.35;
+}
+
 function getPinStartPoint(renderNode, port, side) {
   switch (side) {
     case "top":
-      return { x: port.x, y: renderNode.y };
+      return {
+        x: port.x,
+        y: renderNode.y + getTrianglePinOffsetY(renderNode, port.x),
+      };
     case "bottom":
-      return { x: port.x, y: renderNode.y + renderNode.height };
+      return {
+        x: port.x,
+        y: renderNode.y + renderNode.height - getTrianglePinOffsetY(renderNode, port.x),
+      };
     case "right":
       return { x: renderNode.x + renderNode.width, y: port.y };
     case "left":
@@ -1044,7 +1063,7 @@ export function setFont(theme, p) {
 const pathCache = new Map();
 
 const GATE_SHAPE_TYPES = new Set([
-  "and", "or", "not", "nor", "nand", "xor", "xnor",
+  "and", "or", "not", "nor", "nand", "xor", "xnor", "Tri-state Buffer",
 ]);
 
 const CURVED_BACK_GATE_TYPES = new Set([
@@ -1111,6 +1130,13 @@ function addInversionBubble(path, w, h, bubbleR) {
   path.closePath();
 }
 
+function addTriangleBody(path, tipX, h) {
+  path.moveTo(0, 0);
+  path.lineTo(tipX, h / 2);
+  path.lineTo(0, h);
+  path.closePath();
+}
+
 function addXorTailArc(path, h, backCtrlX) {
   // Trace forward and back so ctx.fill(path) encloses zero area on the open arc.
   path.moveTo(0, 0);
@@ -1131,15 +1157,13 @@ function buildGatePath(type, w, h) {
     case "or":
       addOrBody(path, 0, w, h, backCtrlX);
       break;
-    case "not": {
-      const tipX = w - bubbleR * 2;
-      path.moveTo(0, 0);
-      path.lineTo(tipX, h / 2);
-      path.lineTo(0, h);
-      path.closePath();
+    case "not":
+      addTriangleBody(path, w - bubbleR * 2, h);
       addInversionBubble(path, w, h, bubbleR);
       break;
-    }
+    case "Tri-state Buffer":
+      addTriangleBody(path, w, h);
+      break;
     case "nor":
       addOrBody(path, 0, w - bubbleR * 2, h, backCtrlX);
       addInversionBubble(path, w, h, bubbleR);
