@@ -23,6 +23,9 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestInputPort.position;
+      state.ui.tooltip.port.side = node.gate.category === GATE_CATEGORIES.PRIMITIVE
+        ? PRIMITIVE_GATE_DEFS[node.gate.type].inputs[j].side
+        : "left";
       state.ui.tooltip.label = getPortLabel(gate, j, "input");
       state.ui.tooltip.port.type = "input";
       break;
@@ -42,6 +45,9 @@ export function detectHoveredPort(mouse, renderNodes, p) {
       state.ui.tooltip.node = node;
       state.ui.tooltip.port.index = j;
       state.ui.tooltip.port.position = closestOutputPort.position;
+      state.ui.tooltip.port.side = node.gate.category === GATE_CATEGORIES.PRIMITIVE
+        ? PRIMITIVE_GATE_DEFS[node.gate.type].outputs[j].side
+        : "right";
       state.ui.tooltip.label = getPortLabel(gate, j, "output");
       state.ui.tooltip.port.type = "output";
       break;
