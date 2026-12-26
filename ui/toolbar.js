@@ -702,18 +702,24 @@ function createIoIconSvg(type) {
     return svg;
   }
 
-  // "input", "output", and "clock" share the rounded square body
+  // "input", "output", and "clock" share the horizontally centered rounded square body
   const isOutput = type === "output";
-  const boxX = isOutput ? 32 : 16;
-  const leads = isOutput ? [[20, 17, 32, 17]] : [[40, 17, 52, 17]];
-  const ports = isOutput ? [[20, 17]] : [[52, 17]];
+  const boxW = 24;
+  const boxX = (72 - boxW) / 2;
+  const leadLen = 12;
+  const leads = isOutput
+    ? [[boxX - leadLen, 17, boxX, 17]]
+    : [[boxX + boxW, 17, boxX + boxW + leadLen, 17]];
+  const ports = isOutput
+    ? [[boxX - leadLen, 17]]
+    : [[boxX + boxW + leadLen, 17]];
   const renderPorts = appendLeadsAndPorts(svg, leads, ports);
 
   svg.appendChild(createSvgEl("rect", {
     class: `gate-body ${isOutput ? "io-output-body" : "io-input-body"}`,
     x: boxX,
     y: 5,
-    width: 24,
+    width: boxW,
     height: 24,
     rx: 4.5,
   }));
@@ -721,12 +727,12 @@ function createIoIconSvg(type) {
   if (type === "clock") {
     svg.appendChild(createSvgEl("path", {
       class: "io-wave",
-      d: "M21 17 V11 H28 V23 H35 V17",
+      d: "M29 17 V11 H36 V23 H43 V17",
     }));
   } else {
     const text = createSvgEl("text", {
       class: `io-text ${isOutput ? "io-output-text" : "io-input-text"}`,
-      x: boxX + 12,
+      x: boxX + boxW / 2,
       y: 17.5,
     });
     text.textContent = isOutput ? "X" : "0";
