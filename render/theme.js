@@ -234,6 +234,9 @@ export function applyTheme(theme) {
           // Inject rgb components for rgba() usage
           const { r, g, b } = hexToRGB(val.hex);
           root.style.setProperty(`--${newPrefix}-rgb`, `${r}, ${g}, ${b}`);
+          // Inject contrasting foreground for text/symbols drawn over this hex
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          root.style.setProperty(`--${newPrefix}-contrast`, lum > 0.35 ? "#1a1a2e" : "#ffffff");
           // Inject alpha if present (for ui border/overlay)
           if (typeof val.alpha === "number") {
             root.style.setProperty(`--${newPrefix}-alpha`, val.alpha);

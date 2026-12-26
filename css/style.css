@@ -487,11 +487,12 @@ body {
   transform: scale(0.96);
 }
 
-/* Gate palette cards (icon + label) */
+/* Component palette cards (icon + label) */
+#section-io .addComponent,
 #section-gates .addComponent {
   flex-direction: column;
   gap: 5px;
-  padding: 9px 6px 8px;
+  padding: 9px 4px 8px;
   min-height: 70px;
 }
 
@@ -529,10 +530,66 @@ body {
   stroke-width: 1.4;
 }
 
+.gate-card-icon .gate-port-sm {
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 1.1;
+}
+
+.gate-card-icon .io-input-body {
+  fill: var(--theme-gates-input-low, #003d1e);
+}
+
+.gate-card-icon .io-output-body {
+  fill: var(--theme-gates-output-x, #94a3b8);
+}
+
+.gate-card-icon .io-text {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.gate-card-icon .io-input-text {
+  fill: var(--theme-gates-input-low-contrast, var(--text));
+}
+
+.gate-card-icon .io-output-text {
+  fill: var(--theme-gates-output-x-contrast, #1a1a2e);
+}
+
+.gate-card-icon .io-wave {
+  fill: none;
+  stroke: var(--theme-gates-input-high, #00e676);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: miter;
+}
+
+.gate-card-icon .seven-seg-bezel {
+  fill: #090808;
+  stroke: var(--theme-gates-logic-stroke, var(--border-hov));
+  stroke-width: 1.5;
+}
+
+.gate-card-icon .seven-seg-led {
+  stroke: var(--theme-gates-output-high, #00e676);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+.gate-card-icon .seven-seg-led-off {
+  stroke: #2a1a1a;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
 .gate-card-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 
