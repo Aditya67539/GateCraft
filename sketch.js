@@ -368,8 +368,8 @@ const sketch = (p) => {
         state.ui.tooltip.label,
         state.ui.tooltip.port.position,
         state.ui.tooltip.opacity,
-        state.ui.tooltip.port.type,
-        p
+        p,
+        { placement: state.ui.tooltip.port.side },
       );
     }
 
