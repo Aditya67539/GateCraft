@@ -333,7 +333,9 @@ export function drawLabel(renderNode, p) {
 
   const theme = getActiveTheme();
   const x = renderNode.x + renderNode.width / 2;
-  const y = renderNode.y + renderNode.height + LABEL_OFFSET_Y;
+  const y = renderNode.y + renderNode.height + (
+    renderNode.portSides.has("bottom") ? LABEL_OFFSET_Y * 5 / 3 : LABEL_OFFSET_Y
+  );
 
   // Measure text to size the background pill
   p.textSize(LABEL_FONT_SIZE);

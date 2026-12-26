@@ -10,6 +10,7 @@ import {
   ROLE,
   BUS_DETECTION_THRESHOLD,
   ZOOM_FACTOR,
+  LABEL_OFFSET_Y,
 } from "../constants.js";
 import {
   setCustomWaypoints,
@@ -707,7 +708,9 @@ export function openLabelEditor(renderNode, p) {
   // Position the input below the center of the gate
   const labelPosition = worldToScreen(
     renderNode.x + renderNode.width / 2,
-    renderNode.y + renderNode.height + GRID_SIZE,
+    renderNode.y + renderNode.height + (
+      renderNode.portSides.has("bottom") ? LABEL_OFFSET_Y * 5 / 3 : LABEL_OFFSET_Y
+    ),
   );
   const cssX = labelPosition.x * scaleX;
   const cssY = labelPosition.y * scaleY;
