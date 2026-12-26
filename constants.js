@@ -200,7 +200,7 @@ export const LABEL_PADDING_X = 6;
 export const LABEL_PADDING_Y = 3;
 export const LABEL_CORNER_RADIUS = 4;
 export const LABEL_BG_ALPHA = 0.15;
-export const LABEL_OFFSET_Y = GRID_SIZE;
+export const LABEL_OFFSET_Y = GRID_SIZE * 1.5;
 
 // Click and hover detection threshold
 export const PORT_DETECTION_THRESHOLD = 16;
