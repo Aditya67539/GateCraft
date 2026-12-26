@@ -26,11 +26,9 @@ import {
   PIN_TENSION_PORT_FACTOR,
   TOOLTIP_FONT_SIZE,
   TOOLTIP_PADDING_X,
-  TOOLTIP_PADDING_Y,
   TOOLTIP_HEIGHT,
   TOOLTIP_CORNER_RADIUS,
   TOOLTIP_ARROW_SIZE,
-  TOOLTIP_GAP,
   TOOLTIP_SLIDE_OFFSET,
   TOOLTIP_PORT_CLEARANCE,
   HOVERED_WIRE_THICKNESS,
@@ -838,16 +836,104 @@ export function drawGhostWaypoint(signal, point, p) {
 }
 
 
+const TOOLTIP_SIDE_VECTORS = Object.freeze({
+  left:   { dx: -1, dy:  0 },
+  right:  { dx:  1, dy:  0 },
+  top:    { dx:  0, dy: -1 },
+  bottom: { dx:  0, dy:  1 },
+});
+
+const OPPOSITE_SIDE = Object.freeze({
+  left:   "right",
+  right:  "left",
+  top:    "bottom",
+  bottom: "top",
+});
+
+function computeTooltipRect(
+  port,
+  tooltipW,
+  tooltipH,
+  placement,
+  arrowSide,
+  opacity,
+  gap,
+  slideDistance,
+  arrowSize,
+) {
+  const { dx, dy } = TOOLTIP_SIDE_VECTORS[placement];
+  const slide = (1 - opacity) * slideDistance;
+  const arrowOffset = arrowSide === OPPOSITE_SIDE[placement] ? arrowSize : 0;
+  const dist = gap + arrowOffset - slide;
+
+  const centerX = port.x + dx * (dist + tooltipW / 2);
+  const centerY = port.y + dy * (dist + tooltipH / 2);
+
+  return {
+    x: centerX - tooltipW / 2,
+    y: centerY - tooltipH / 2,
+    w: tooltipW,
+    h: tooltipH,
+    centerX,
+    centerY,
+  };
+}
+
+function drawTooltipArrow(rect, arrowSide, arrowSize, bgColor, borderColor, p) {
+  const vec = TOOLTIP_SIDE_VECTORS[arrowSide];
+  if (!vec || arrowSize <= 0) return;
+
+  const { dx, dy } = vec;
+  const baseX = rect.centerX + dx * (rect.w / 2);
+  const baseY = rect.centerY + dy * (rect.h / 2);
+
+  const tipX = baseX + dx * arrowSize;
+  const tipY = baseY + dy * arrowSize;
+  const c1X = baseX - dy * arrowSize;
+  const c1Y = baseY + dx * arrowSize;
+  const c2X = baseX + dy * arrowSize;
+  const c2Y = baseY - dx * arrowSize;
+
+  // Triangle fill masks the rect border across the arrow base
+  p.noStroke();
+  p.fill(bgColor);
+  p.triangle(c1X, c1Y, c2X, c2Y, tipX, tipY);
+
+  p.stroke(borderColor);
+  p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
+  p.line(c1X, c1Y, tipX, tipY);
+  p.line(c2X, c2Y, tipX, tipY);
+}
+
 /**
- * Draws an animated tooltip above a port showing the parent gate's label or type.
+ * Draws an animated tooltip anchored to a port.
  *
- * @param {string} label - The text to display (gate.label || gate.type)
+ * @param {string} label - The text to display
  * @param {{x: number, y: number}} port - The port position
  * @param {number} opacity - Animation progress from 0 → 1 (controls fade + slide)
  * @param {Object} p - The p5 instance
+ * @param {Object} [options={}] - Placement and arrow options
+ * @param {'left'|'right'|'top'|'bottom'} [options.placement='left'] - Which side of the port to place the tooltip on
+ * @param {'left'|'right'|'top'|'bottom'|null} [options.arrowSide] - Which side of the tooltip box to draw the arrow on (defaults to opposite of placement; pass null to omit)
+ * @param {number} [options.gap] - Distance from the port center to the tooltip (or arrow tip)
+ * @param {number} [options.slideOffset] - Slide animation travel distance in world units
+ * @param {number} [options.arrowSize] - Arrow size in world units
  */
-export function drawPortTooltip(label, port, opacity, portType, p) {
+export function drawPortTooltip(label, port, opacity, p, options = {}) {
   if (opacity <= 0) return;
+
+  const {
+    placement = "left",
+    arrowSide,
+    gap = PORT_RADIUS / 2 + TOOLTIP_ARROW_SIZE + TOOLTIP_PORT_CLEARANCE,
+    slideOffset = TOOLTIP_SLIDE_OFFSET,
+    arrowSize = TOOLTIP_ARROW_SIZE,
+  } = options;
+
+  const resolvedPlacement = TOOLTIP_SIDE_VECTORS[placement] ? placement : "left";
+  const resolvedArrowSide = arrowSide === undefined
+    ? OPPOSITE_SIDE[resolvedPlacement]
+    : arrowSide;
 
   const theme = getActiveTheme();
 
@@ -857,24 +943,19 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   const textW = p.textWidth(label);
 
   // Tooltip geometry
-  const padX = TOOLTIP_PADDING_X;
-  const padY = TOOLTIP_PADDING_Y;
-  const tooltipW = textW + padX * 2;
+  const tooltipW = textW + TOOLTIP_PADDING_X * 2;
   const tooltipH = TOOLTIP_HEIGHT;
-  const cornerR = TOOLTIP_CORNER_RADIUS;
-  const arrowSize = TOOLTIP_ARROW_SIZE;
-  const gap = TOOLTIP_GAP; // distance above the port
-
-  // Animate: slide horizontally from the port (closer) + fade in
-  const slideOffset = (1 - opacity) * TOOLTIP_SLIDE_OFFSET;
-  const portGap = PORT_RADIUS / 2 + arrowSize + TOOLTIP_PORT_CLEARANCE; // clearance from port circle edge
-  let tooltipX;
-  if (portType === "input") {
-    tooltipX = port.x - tooltipW - portGap - arrowSize + slideOffset;
-  } else if (portType === "output") {
-    tooltipX = port.x + portGap + arrowSize - slideOffset;
-  }
-  const tooltipY = port.y - tooltipH / 2;
+  const rect = computeTooltipRect(
+    port,
+    tooltipW,
+    tooltipH,
+    resolvedPlacement,
+    resolvedArrowSide,
+    opacity,
+    gap,
+    slideOffset,
+    arrowSize,
+  );
 
   p.push();
   // Apply overall opacity via tint
@@ -890,42 +971,9 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   p.stroke(borderColor);
   p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
 
-  p.rect(tooltipX, tooltipY, tooltipW, tooltipH, cornerR);
+  p.rect(rect.x, rect.y, rect.w, rect.h, TOOLTIP_CORNER_RADIUS);
 
-  // Arrow / triangle pointer — base is inset from the tooltip edge
-  // so it connects with the flat portion of the rounded rect, not the curve
-  p.noStroke();
-  p.fill(bgColor);
-  const arrowY = port.y; // vertically centered on the port
-
-  if (portType === "output") {
-    // Arrow on the LEFT side of the tooltip, pointing toward the port
-    const baseX = tooltipX;
-    p.triangle(
-      baseX, arrowY - arrowSize,
-      baseX, arrowY + arrowSize,
-      baseX - arrowSize, arrowY
-    );
-
-    p.stroke(borderColor);
-    p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
-    p.line(baseX, arrowY - arrowSize, baseX - arrowSize, arrowY);
-    p.line(baseX, arrowY + arrowSize, baseX - arrowSize, arrowY);
-
-  } else if (portType === "input") {
-    // Arrow on the RIGHT side of the tooltip, pointing toward the port
-    const baseX = tooltipX + tooltipW;
-    p.triangle(
-      baseX, arrowY - arrowSize,
-      baseX, arrowY + arrowSize,
-      baseX + arrowSize, arrowY
-    );
-
-    p.stroke(borderColor);
-    p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
-    p.line(baseX, arrowY - arrowSize, baseX + arrowSize, arrowY);
-    p.line(baseX, arrowY + arrowSize, baseX + arrowSize, arrowY);
-  }
+  drawTooltipArrow(rect, resolvedArrowSide, arrowSize, bgColor, borderColor, p);
 
   // Label text
   const textColor = p.color(theme.text.primary.hex);
@@ -935,7 +983,7 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   p.textSize(TOOLTIP_FONT_SIZE);
   p.textStyle(p.BOLD);
   p.textAlign(p.CENTER, p.CENTER);
-  p.text(label, tooltipX + tooltipW / 2, tooltipY + tooltipH / 2);
+  p.text(label, rect.centerX, rect.centerY);
 
   p.pop();
 
