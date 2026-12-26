@@ -1,4 +1,4 @@
-import { FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_LABEL_SIZE, PORT_RADIUS } from "../constants.js";
+import { FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_RADIUS, PRIMITIVE_GATE_DEFS } from "../constants.js";
 import { createPrimitiveGate, createCompositeGate } from "../logic/gates.js";
 import { state } from "../state.js";
 
@@ -11,6 +11,7 @@ export class RenderNode {
     const { width, height } = computeSize(this.gate);
     this.width = width;
     this.height = height;
+    this.portSides = getPortSides(this.gate);
   }
 
   containsPoint(px, py) {
@@ -30,11 +31,16 @@ export class RenderNode {
   }
 
   getOutputPortPositionByIndex(index, totalOutputs) {
-    const spacing = this.height / totalOutputs;
-    return {
-      x: this.x + this.width + GRID_SIZE,
-      y: this.y + spacing * index + spacing / 2,
-    };
+    if (this.gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+      const spacing = this.height / totalOutputs;
+      return {
+        x: this.x + this.width + GRID_SIZE,
+        y: this.y + spacing * (index + 0.5),
+      };
+    }
+
+    const ports = PRIMITIVE_GATE_DEFS[this.gate.type].outputs;
+    return this.getPortPosition(ports[index], ports);
   }
 
   getInputPortPosition(wire) {
@@ -44,20 +50,66 @@ export class RenderNode {
   }
 
   getInputPortPositionByIndex(index, totalInputs) {
-    const spacing = this.height / totalInputs;
-    return {
-      x: this.x - GRID_SIZE,
-      y: this.y + spacing * index + spacing / 2
-    };
+    if (this.gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+      const spacing = this.height / totalInputs;
+      return {
+        x: this.x - GRID_SIZE,
+        y: this.y + spacing * (index + 0.5),
+      };
+    }
+
+    const ports = PRIMITIVE_GATE_DEFS[this.gate.type].inputs;
+    return this.getPortPosition(ports[index], ports);
+  }
+
+  getPortPosition(port, ports) {
+    const sidePorts = ports.filter(p => p.side === port.side);
+    const totalPorts = sidePorts.length;
+
+    const horizontal = port.side === "top" || port.side === "bottom";
+    const spacing = (horizontal ? this.width : this.height) / totalPorts;
+
+    const sideIndex = sidePorts.indexOf(port);
+
+    switch(port.side) {
+      case "left":
+        return {
+          x: this.x - GRID_SIZE,
+          y: this.y + spacing * (sideIndex + 0.5),
+        };
+      
+      case "right":
+        return {
+          x: this.x + this.width + GRID_SIZE,
+          y: this.y + spacing * (sideIndex + 0.5),
+        };
+      
+      case "top":
+        return {
+          x: this.x + spacing * (sideIndex + 0.5),
+          y: this.y - GRID_SIZE,
+        };
+
+      case "bottom":
+        return {
+          x: this.x + spacing * (sideIndex + 0.5),
+          y: this.y + this.height + GRID_SIZE,
+        };
+    }
   }
 
   getBounds(padding = 4) {
-    const top = this.y - padding;
-    const bottom = this.y + this.height + padding;
-    let left = this.x - PORT_RADIUS / 2 - padding / 2;
-    let right = this.x + this.width + PORT_RADIUS / 2 + padding / 2;
-    if (this.gate.inputCount !== 0) left -= GRID_SIZE;
-    if (this.gate.outputCount !== 0) right += GRID_SIZE;
+    let top = this.y - padding;
+    let bottom = this.y + this.height + padding;
+    let left = this.x - padding;
+    let right = this.x + this.width + padding;
+    const portWidth = PORT_RADIUS / 2 + GRID_SIZE;
+
+    if (this.portSides.has("left")) left -= portWidth;
+    if (this.portSides.has("right")) right += portWidth;
+    if (this.portSides.has("top")) top -= portWidth;
+    if (this.portSides.has("bottom")) bottom += portWidth;
+
     return { left, right, top, bottom };
   }
 }
@@ -127,6 +179,9 @@ function computeSize(gate) {
     ) {
       return { width: 2 * GRID_SIZE, height: 2 * GRID_SIZE };
     }
+    if (gate.type === "Tri-state Buffer") {
+      return { width: 3 * GRID_SIZE, height: 2 * GRID_SIZE };
+    }
   }
   const inputCount = gate.inputCount;
   const outputCount = gate.outputCount;
@@ -193,4 +248,11 @@ export function snapPointToGrid(x, y) {
   point.x = Math.round((x - GRID_OFFSET) / GRID_SIZE) * GRID_SIZE + GRID_OFFSET;
   point.y = Math.round((y - GRID_OFFSET) / GRID_SIZE) * GRID_SIZE + GRID_OFFSET;
   return point;
+}
+
+
+function getPortSides(gate) {
+  if (gate.category === GATE_CATEGORIES.COMPOSITE) return new Set(["left", "right"]);
+  const { inputs, outputs } = PRIMITIVE_GATE_DEFS[gate.type];
+  return new Set([...inputs, ...outputs].map(port => port.side));
 }

@@ -67,7 +67,7 @@ const darkPalette = {
     hex: "#2A2A33", 
     gradientTop: "#32323a", 
     gradientBottom: "#25252E",
-    stroke: "#3f3f46",       // subtle — gradient already defines the shape
+    stroke: "#767682",       // subtle light border — defines the shape against dark canvas
   },
   panel:   { hex: "#141416" },
   surface: { hex: "#222226" },
@@ -82,7 +82,7 @@ const lightPalette = {
     hex: "#ffffff", 
     gradientTop: "#ffffff", 
     gradientBottom: "#eef0f4",
-    stroke: "#c3c8d1",       // load-bearing — defines the edge against base
+    stroke: "#7e8694",       // load-bearing — defines the edge against base
   },
   panel:   { hex: "#f8f9fb" },
   surface: { hex: "#e2e5ea" },
@@ -234,9 +234,23 @@ export function applyTheme(theme) {
           // Inject rgb components for rgba() usage
           const { r, g, b } = hexToRGB(val.hex);
           root.style.setProperty(`--${newPrefix}-rgb`, `${r}, ${g}, ${b}`);
+          // Inject contrasting foreground for text/symbols drawn over this hex
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          root.style.setProperty(`--${newPrefix}-contrast`, lum > 0.35 ? "#1a1a2e" : "#ffffff");
           // Inject alpha if present (for ui border/overlay)
           if (typeof val.alpha === "number") {
             root.style.setProperty(`--${newPrefix}-alpha`, val.alpha);
+          }
+          // Expose additional color tokens (e.g., logic.stroke, gradientTop, gradientBottom)
+          for (const subKey in val) {
+            if (
+              val.hasOwnProperty(subKey) &&
+              subKey !== "hex" &&
+              typeof val[subKey] === "string" &&
+              val[subKey].startsWith("#")
+            ) {
+              root.style.setProperty(`--${newPrefix}-${subKey}`, val[subKey]);
+            }
           }
         } else if (typeof val === "object") {
           flatten(val, newPrefix);

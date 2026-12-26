@@ -36,6 +36,7 @@ export const state = {
       opacity: 0,
       port: {
         index: null,
+        side: null,
         position: { x: 0, y: 0 },
         type: "",       // input port || output port
       },
@@ -46,6 +47,7 @@ export const state = {
         this.label = "";
         this.opacity = 0;
         this.port.index = 0;
+        this.port.side = null;
         this.port.position.x = 0;
         this.port.position.y = 0;
         this.port.type = "";

@@ -20,17 +20,11 @@ import {
   DISPLAY_SIGN_GAP_FACTOR,
   DISPLAY_BEVEL_FACTOR,
   DISPLAY_LED_GAP_FACTOR,
-  PIN_THICK_AT_GATE,
-  PIN_THICK_AT_PORT,
-  PIN_TENSION_BASE_FACTOR,
-  PIN_TENSION_PORT_FACTOR,
   TOOLTIP_FONT_SIZE,
   TOOLTIP_PADDING_X,
-  TOOLTIP_PADDING_Y,
   TOOLTIP_HEIGHT,
   TOOLTIP_CORNER_RADIUS,
   TOOLTIP_ARROW_SIZE,
-  TOOLTIP_GAP,
   TOOLTIP_SLIDE_OFFSET,
   TOOLTIP_PORT_CLEARANCE,
   HOVERED_WIRE_THICKNESS,
@@ -39,6 +33,7 @@ import {
   WAYPOINT_STROKE_WEIGHT,
   SIGNAL_MAP,
   GATE_CATEGORIES,
+  PRIMITIVE_GATE_DEFS,
   LABEL_FONT_SIZE,
   LABEL_PADDING_X,
   LABEL_PADDING_Y,
@@ -193,7 +188,33 @@ export function drawGate(node, p, theme, options = {}) {
     useGradient = true;
   }
 
-  if (useGradient && theme.gates.logic.gradientTop) {
+  const gatePath = gate.category === GATE_CATEGORIES.PRIMITIVE
+    ? getGatePath(gate.type, node.width, node.height)
+    : null;
+
+  if (gatePath) {
+    // Use Canvas 2D API with the cached Path2D in local gate coordinates
+    const ctx = p.drawingContext;
+    ctx.save();
+    ctx.translate(node.x, node.y);
+    if (useGradient && theme.gates.logic.gradientTop) {
+      const grad = ctx.createLinearGradient(0, 0, 0, node.height);
+      grad.addColorStop(0, theme.gates.logic.gradientTop);
+      grad.addColorStop(1, theme.gates.logic.gradientBottom);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = color;
+    }
+    ctx.fill(gatePath);
+    if (theme.gates.logic.stroke) {
+      ctx.strokeStyle = theme.gates.logic.stroke;
+      ctx.lineWidth = GATE_STROKE_WEIGHT;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke(gatePath);
+    }
+    ctx.restore();
+  } else if (useGradient && theme.gates.logic.gradientTop) {
     // Use Canvas 2D API for a vertical gradient fill + stroke
     const ctx = p.drawingContext;
     const grad = ctx.createLinearGradient(
@@ -277,7 +298,7 @@ export function drawGate(node, p, theme, options = {}) {
     gate.type === "clock"
   ) {
     drawClockWave(node, stateKey, theme, p);
-  } else {
+  } else if (!gatePath) {
     p.text(gateDisplayText, node.x + node.width / 2, node.y + node.height / 2);
   }
 
@@ -307,7 +328,9 @@ export function drawLabel(renderNode, p) {
 
   const theme = getActiveTheme();
   const x = renderNode.x + renderNode.width / 2;
-  const y = renderNode.y + renderNode.height + LABEL_OFFSET_Y;
+  const y = renderNode.y + renderNode.height + (
+    renderNode.portSides.has("bottom") ? LABEL_OFFSET_Y * 5 / 3 : LABEL_OFFSET_Y
+  );
 
   // Measure text to size the background pill
   p.textSize(LABEL_FONT_SIZE);
@@ -582,109 +605,82 @@ function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
 }
 
 
-
-/**
- * Lightens (percent > 0) or darkens (percent < 0) a hex color by mixing
- * it toward white or black. Returns an rgb() string.
- */
-function shadeColor(hex, percent) {
-  hex = hex.replace(/^#/, "");
-  if (hex.length === 3) hex = hex.split("").map(c => c + c).join("");
-  let r = parseInt(hex.slice(0, 2), 16);
-  let g = parseInt(hex.slice(2, 4), 16);
-  let b = parseInt(hex.slice(4, 6), 16);
-
-  if (percent >= 0) {
-    r += (255 - r) * percent;
-    g += (255 - g) * percent;
-    b += (255 - b) * percent;
-  } else {
-    r *= 1 + percent;
-    g *= 1 + percent;
-    b *= 1 + percent;
+function getPortSide(gate, portType, index) {
+  if (gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+    return portType === "input" ? "left" : "right";
   }
+  const defs = PRIMITIVE_GATE_DEFS[gate.type];
+  const list = portType === "input" ? defs?.inputs : defs?.outputs;
+  return list?.[index]?.side || (portType === "input" ? "left" : "right");
+}
 
-  r = Math.max(0, Math.min(255, r));
-  g = Math.max(0, Math.min(255, g));
-  b = Math.max(0, Math.min(255, b));
-  return `rgb(${r | 0}, ${g | 0}, ${b | 0})`;
+function getTrianglePinOffsetY(renderNode, portX) {
+  const gate = renderNode.gate;
+  if (
+    gate.category !== GATE_CATEGORIES.PRIMITIVE ||
+    gate.type !== "Tri-state Buffer" ||
+    renderNode.width <= 0
+  ) {
+    return 0;
+  }
+  const localX = Math.max(0, Math.min(renderNode.width, portX - renderNode.x));
+  return (renderNode.height / 2) * (localX / renderNode.width);
+}
+
+function getPinStartPoint(renderNode, port, side) {
+  switch (side) {
+    case "top":
+      return {
+        x: port.x,
+        y: renderNode.y + getTrianglePinOffsetY(renderNode, port.x),
+      };
+    case "bottom":
+      return {
+        x: port.x,
+        y: renderNode.y + renderNode.height - getTrianglePinOffsetY(renderNode, port.x),
+      };
+    case "right":
+      return { x: renderNode.x + renderNode.width, y: port.y };
+    case "left":
+    default:
+      return {
+        x: renderNode.x + getInputPinOffsetX(renderNode, port.y),
+        y: port.y,
+      };
+  }
 }
 
 /**
- * Draws a smoothly flared "pin" with a rigid body and a flanged base,
- * matching the 3D metallic look of the mockup.
+ * Draws a straight pin line from the gate edge to the port center.
  *
  * @param {Object} p - p5 instance
- * @param {number} x1,y1 - point at the gate edge (thick end)
- * @param {number} x2,y2 - point at the port (thin end)
- * @param {string} baseColor - hex color the pin is built around
+ * @param {RenderNode} renderNode - parent gate render node
+ * @param {{x: number, y: number}} port - port circle center position
+ * @param {'left'|'right'|'top'|'bottom'} side - side of the gate the port sits on
+ * @param {string} color - stroke color for the pin
  */
-function drawPin(p, x1, y1, x2, y2, baseColor) {
-  const ctx = p.drawingContext;
+function drawPin(p, renderNode, port, side, color) {
+  const { x: x1, y: y1 } = getPinStartPoint(renderNode, port, side);
 
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
+  p.stroke(color);
+  p.strokeWeight(GATE_STROKE_WEIGHT);
+  p.line(x1, y1, port.x, port.y);
+}
 
-  // Unit direction along the pin, and unit normal perpendicular to it
-  const ux = dx / len;
-  const uy = dy / len;
-  const nx = -uy;
-  const ny = ux;
+function drawPorts(renderNode, portType, count, getPortPosition, theme, p, highlightedPortIndex) {
+  const pinColor = theme.gates.logic.stroke || theme.wires.ghost.hex;
 
-  const thickStart = PIN_THICK_AT_GATE;
-  const thickEnd = PIN_THICK_AT_PORT;
-
-  const offset = (ptX, ptY, thickness, side) => ({
-    x: ptX + side * nx * (thickness / 2),
-    y: ptY + side * ny * (thickness / 2),
-  });
-
-  // Gate edge (thick end)
-  const top0 = offset(x1, y1, thickStart, 1);
-  const bottom0 = offset(x1, y1, thickStart, -1);
-
-  // Port edge (thin end)
-  const top3 = offset(x2, y2, thickEnd, 1);
-  const bottom3 = offset(x2, y2, thickEnd, -1);
-
-  // ASYMMETRIC TENSION: The secret to the flanged shape.
-  // A small base tension forces a quick flare at the gate.
-  // A large port tension forces the curve to stay thin/straight for most of its length.
-  const tensionBase = len * PIN_TENSION_BASE_FACTOR;
-  const tensionPort = len * PIN_TENSION_PORT_FACTOR;
-
-  const topCp1 = { x: top0.x + ux * tensionBase, y: top0.y + uy * tensionBase };
-  const topCp2 = { x: top3.x - ux * tensionPort, y: top3.y - uy * tensionPort };
-
-  const bottomCp2 = { x: bottom3.x - ux * tensionPort, y: bottom3.y - uy * tensionPort };
-  const bottomCp1 = { x: bottom0.x + ux * tensionBase, y: bottom0.y + uy * tensionBase };
-
-  // High-contrast gradient to simulate a shiny metallic cylinder
-  const grad = ctx.createLinearGradient(top0.x, top0.y, bottom0.x, bottom0.y);
-  grad.addColorStop(0.0, shadeColor(baseColor, -0.6)); // Dark top rim
-  grad.addColorStop(0.25, shadeColor(baseColor, 0.6)); // Sharp, bright off-center highlight
-  grad.addColorStop(0.55, baseColor);                  // Mid-tone body
-  grad.addColorStop(1.0, shadeColor(baseColor, -0.7)); // Dark bottom shadow
-
-  ctx.save();
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-
-  ctx.moveTo(top0.x, top0.y);
-
-  // Draw top curve
-  ctx.bezierCurveTo(topCp1.x, topCp1.y, topCp2.x, topCp2.y, top3.x, top3.y);
-
-  // Cap at the port
-  ctx.lineTo(bottom3.x, bottom3.y);
-
-  // Draw bottom curve
-  ctx.bezierCurveTo(bottomCp2.x, bottomCp2.y, bottomCp1.x, bottomCp1.y, bottom0.x, bottom0.y);
-
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  for (let i = 0; i < count; i++) {
+    const port = getPortPosition(i, count);
+    const side = getPortSide(renderNode.gate, portType, i);
+    drawPin(p, renderNode, port, side, pinColor);
+    p.fill(theme.accent.hex);
+    p.stroke(theme.text.primary.hex);
+    const isHovering = highlightedPortIndex === i;
+    const radius = isHovering ? HOVERED_PORT_RADIUS : PORT_RADIUS;
+    p.strokeWeight(PORT_STROKE_WEIGHT);
+    p.circle(port.x, port.y, radius);
+  }
 }
 
 function drawOutputPort(renderNode, theme, p, highlightedPortIndex = null) {
@@ -693,20 +689,16 @@ function drawOutputPort(renderNode, theme, p, highlightedPortIndex = null) {
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
     gate.type === "output"
   ) return;
-  const totalOutputs = gate.outputCount;
-  const pinColor = theme.wires.ghost.hex;
-  const gateEdgeX = renderNode.x + renderNode.width;
 
-  for (let i = 0; i < totalOutputs; i++) {
-    const port = renderNode.getOutputPortPositionByIndex(i, totalOutputs);
-    drawPin(p, gateEdgeX, port.y, port.x, port.y, pinColor);
-    p.fill(theme.accent.hex);
-    p.stroke(theme.text.primary.hex);
-    const isHovering = highlightedPortIndex === i;
-    const radius = isHovering ? HOVERED_PORT_RADIUS : PORT_RADIUS;
-    p.strokeWeight(PORT_STROKE_WEIGHT);
-    p.circle(port.x, port.y, radius);
-  }
+  drawPorts(
+    renderNode,
+    "output",
+    gate.outputCount,
+    (i, n) => renderNode.getOutputPortPositionByIndex(i, n),
+    theme,
+    p,
+    highlightedPortIndex,
+  );
 }
 
 function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
@@ -718,20 +710,16 @@ function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
       gate.type === "clock"
     )
   ) return;
-  const totalInputs = gate.inputCount;
-  const pinColor = theme.wires.ghost.hex;
-  const gateEdgeX = renderNode.x;
 
-  for (let i = 0; i < totalInputs; i++) {
-    const port = renderNode.getInputPortPositionByIndex(i, totalInputs);
-    drawPin(p, gateEdgeX, port.y, port.x, port.y, pinColor);
-    p.fill(theme.accent.hex);
-    p.stroke(theme.text.primary.hex);
-    const isHovering = highlightedPortIndex === i;
-    const radius = isHovering ? HOVERED_PORT_RADIUS : PORT_RADIUS;
-    p.strokeWeight(PORT_STROKE_WEIGHT);
-    p.circle(port.x, port.y, radius);
-  }
+  drawPorts(
+    renderNode,
+    "input",
+    gate.inputCount,
+    (i, n) => renderNode.getInputPortPositionByIndex(i, n),
+    theme,
+    p,
+    highlightedPortIndex,
+  );
 }
 
 function isPortHovered(gate, portType, portIndex) {
@@ -809,16 +797,104 @@ export function drawGhostWaypoint(signal, point, p) {
 }
 
 
+const TOOLTIP_SIDE_VECTORS = Object.freeze({
+  left:   { dx: -1, dy:  0 },
+  right:  { dx:  1, dy:  0 },
+  top:    { dx:  0, dy: -1 },
+  bottom: { dx:  0, dy:  1 },
+});
+
+const OPPOSITE_SIDE = Object.freeze({
+  left:   "right",
+  right:  "left",
+  top:    "bottom",
+  bottom: "top",
+});
+
+function computeTooltipRect(
+  port,
+  tooltipW,
+  tooltipH,
+  placement,
+  arrowSide,
+  opacity,
+  gap,
+  slideDistance,
+  arrowSize,
+) {
+  const { dx, dy } = TOOLTIP_SIDE_VECTORS[placement];
+  const slide = (1 - opacity) * slideDistance;
+  const arrowOffset = arrowSide === OPPOSITE_SIDE[placement] ? arrowSize : 0;
+  const dist = gap + arrowOffset - slide;
+
+  const centerX = port.x + dx * (dist + tooltipW / 2);
+  const centerY = port.y + dy * (dist + tooltipH / 2);
+
+  return {
+    x: centerX - tooltipW / 2,
+    y: centerY - tooltipH / 2,
+    w: tooltipW,
+    h: tooltipH,
+    centerX,
+    centerY,
+  };
+}
+
+function drawTooltipArrow(rect, arrowSide, arrowSize, bgColor, borderColor, p) {
+  const vec = TOOLTIP_SIDE_VECTORS[arrowSide];
+  if (!vec || arrowSize <= 0) return;
+
+  const { dx, dy } = vec;
+  const baseX = rect.centerX + dx * (rect.w / 2);
+  const baseY = rect.centerY + dy * (rect.h / 2);
+
+  const tipX = baseX + dx * arrowSize;
+  const tipY = baseY + dy * arrowSize;
+  const c1X = baseX - dy * arrowSize;
+  const c1Y = baseY + dx * arrowSize;
+  const c2X = baseX + dy * arrowSize;
+  const c2Y = baseY - dx * arrowSize;
+
+  // Triangle fill masks the rect border across the arrow base
+  p.noStroke();
+  p.fill(bgColor);
+  p.triangle(c1X, c1Y, c2X, c2Y, tipX, tipY);
+
+  p.stroke(borderColor);
+  p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
+  p.line(c1X, c1Y, tipX, tipY);
+  p.line(c2X, c2Y, tipX, tipY);
+}
+
 /**
- * Draws an animated tooltip above a port showing the parent gate's label or type.
+ * Draws an animated tooltip anchored to a port.
  *
- * @param {string} label - The text to display (gate.label || gate.type)
+ * @param {string} label - The text to display
  * @param {{x: number, y: number}} port - The port position
  * @param {number} opacity - Animation progress from 0 → 1 (controls fade + slide)
  * @param {Object} p - The p5 instance
+ * @param {Object} [options={}] - Placement and arrow options
+ * @param {'left'|'right'|'top'|'bottom'} [options.placement='left'] - Which side of the port to place the tooltip on
+ * @param {'left'|'right'|'top'|'bottom'|null} [options.arrowSide] - Which side of the tooltip box to draw the arrow on (defaults to opposite of placement; pass null to omit)
+ * @param {number} [options.gap] - Distance from the port center to the tooltip (or arrow tip)
+ * @param {number} [options.slideOffset] - Slide animation travel distance in world units
+ * @param {number} [options.arrowSize] - Arrow size in world units
  */
-export function drawPortTooltip(label, port, opacity, portType, p) {
+export function drawPortTooltip(label, port, opacity, p, options = {}) {
   if (opacity <= 0) return;
+
+  const {
+    placement = "left",
+    arrowSide,
+    gap = PORT_RADIUS / 2 + TOOLTIP_ARROW_SIZE + TOOLTIP_PORT_CLEARANCE,
+    slideOffset = TOOLTIP_SLIDE_OFFSET,
+    arrowSize = TOOLTIP_ARROW_SIZE,
+  } = options;
+
+  const resolvedPlacement = TOOLTIP_SIDE_VECTORS[placement] ? placement : "left";
+  const resolvedArrowSide = arrowSide === undefined
+    ? OPPOSITE_SIDE[resolvedPlacement]
+    : arrowSide;
 
   const theme = getActiveTheme();
 
@@ -828,24 +904,19 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   const textW = p.textWidth(label);
 
   // Tooltip geometry
-  const padX = TOOLTIP_PADDING_X;
-  const padY = TOOLTIP_PADDING_Y;
-  const tooltipW = textW + padX * 2;
+  const tooltipW = textW + TOOLTIP_PADDING_X * 2;
   const tooltipH = TOOLTIP_HEIGHT;
-  const cornerR = TOOLTIP_CORNER_RADIUS;
-  const arrowSize = TOOLTIP_ARROW_SIZE;
-  const gap = TOOLTIP_GAP; // distance above the port
-
-  // Animate: slide horizontally from the port (closer) + fade in
-  const slideOffset = (1 - opacity) * TOOLTIP_SLIDE_OFFSET;
-  const portGap = PORT_RADIUS / 2 + arrowSize + TOOLTIP_PORT_CLEARANCE; // clearance from port circle edge
-  let tooltipX;
-  if (portType === "input") {
-    tooltipX = port.x - tooltipW - portGap - arrowSize + slideOffset;
-  } else if (portType === "output") {
-    tooltipX = port.x + portGap + arrowSize - slideOffset;
-  }
-  const tooltipY = port.y - tooltipH / 2;
+  const rect = computeTooltipRect(
+    port,
+    tooltipW,
+    tooltipH,
+    resolvedPlacement,
+    resolvedArrowSide,
+    opacity,
+    gap,
+    slideOffset,
+    arrowSize,
+  );
 
   p.push();
   // Apply overall opacity via tint
@@ -861,42 +932,9 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   p.stroke(borderColor);
   p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
 
-  p.rect(tooltipX, tooltipY, tooltipW, tooltipH, cornerR);
+  p.rect(rect.x, rect.y, rect.w, rect.h, TOOLTIP_CORNER_RADIUS);
 
-  // Arrow / triangle pointer — base is inset from the tooltip edge
-  // so it connects with the flat portion of the rounded rect, not the curve
-  p.noStroke();
-  p.fill(bgColor);
-  const arrowY = port.y; // vertically centered on the port
-
-  if (portType === "output") {
-    // Arrow on the LEFT side of the tooltip, pointing toward the port
-    const baseX = tooltipX;
-    p.triangle(
-      baseX, arrowY - arrowSize,
-      baseX, arrowY + arrowSize,
-      baseX - arrowSize, arrowY
-    );
-
-    p.stroke(borderColor);
-    p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
-    p.line(baseX, arrowY - arrowSize, baseX - arrowSize, arrowY);
-    p.line(baseX, arrowY + arrowSize, baseX - arrowSize, arrowY);
-
-  } else if (portType === "input") {
-    // Arrow on the RIGHT side of the tooltip, pointing toward the port
-    const baseX = tooltipX + tooltipW;
-    p.triangle(
-      baseX, arrowY - arrowSize,
-      baseX, arrowY + arrowSize,
-      baseX + arrowSize, arrowY
-    );
-
-    p.stroke(borderColor);
-    p.strokeWeight(TOOLTIP_STROKE_WEIGHT);
-    p.line(baseX, arrowY - arrowSize, baseX + arrowSize, arrowY);
-    p.line(baseX, arrowY + arrowSize, baseX + arrowSize, arrowY);
-  }
+  drawTooltipArrow(rect, resolvedArrowSide, arrowSize, bgColor, borderColor, p);
 
   // Label text
   const textColor = p.color(theme.text.primary.hex);
@@ -906,7 +944,7 @@ export function drawPortTooltip(label, port, opacity, portType, p) {
   p.textSize(TOOLTIP_FONT_SIZE);
   p.textStyle(p.BOLD);
   p.textAlign(p.CENTER, p.CENTER);
-  p.text(label, tooltipX + tooltipW / 2, tooltipY + tooltipH / 2);
+  p.text(label, rect.centerX, rect.centerY);
 
   p.pop();
 
@@ -924,4 +962,133 @@ export function setFont(theme, p) {
     const fontName = theme.font.family.split(",")[0].replace(/'/g, "").trim();
     p.textFont(fontName);
   }
+}
+
+
+const pathCache = new Map();
+
+const GATE_SHAPE_TYPES = new Set([
+  "and", "or", "not", "nor", "nand", "xor", "xnor", "Tri-state Buffer",
+]);
+
+const CURVED_BACK_GATE_TYPES = new Set([
+  "or", "nor", "xor", "xnor",
+]);
+
+function getOrBackCtrlX(w, h) {
+  return Math.min(h * 0.28, w * 0.26);
+}
+
+function getInputPinOffsetX(renderNode, portY) {
+  const gate = renderNode.gate;
+  if (
+    gate.category !== GATE_CATEGORIES.PRIMITIVE ||
+    !CURVED_BACK_GATE_TYPES.has(gate.type) ||
+    renderNode.height <= 0
+  ) {
+    return 0;
+  }
+  const t = (portY - renderNode.y) / renderNode.height;
+  return 2 * t * (1 - t) * getOrBackCtrlX(renderNode.width, renderNode.height);
+}
+
+function getGatePath(type, w, h) {
+  if (!GATE_SHAPE_TYPES.has(type)) return null;
+  const key = `${type}:${w}:${h}`;
+  let path = pathCache.get(key);
+  if (!path) {
+    path = buildGatePath(type, w, h);
+    pathCache.set(key, path);
+  }
+  return path;
+}
+
+function addAndBody(path, endX, h) {
+  const arcRx = Math.min(h / 2, endX * 0.55);
+  const splitX = endX - arcRx;
+
+  path.moveTo(0, 0);
+  path.lineTo(splitX, 0);
+  path.ellipse(splitX, h / 2, arcRx, h / 2, 0, -Math.PI / 2, Math.PI / 2);
+  path.lineTo(0, h);
+  path.closePath();
+}
+
+function addOrBody(path, startX, endX, h, backCtrlX) {
+  const bodyW = endX - startX;
+  const cp1x = startX + bodyW * 0.45;
+  const cp2x = startX + bodyW * 0.80;
+
+  path.moveTo(startX, 0);
+  path.bezierCurveTo(cp1x, 0, cp2x, h * 0.20, endX, h / 2);
+  path.bezierCurveTo(cp2x, h * 0.80, cp1x, h, startX, h);
+  path.quadraticCurveTo(startX + backCtrlX, h / 2, startX, 0);
+  path.closePath();
+}
+
+function addInversionBubble(path, w, h, bubbleR) {
+  const cx = w - bubbleR;
+  const cy = h / 2;
+
+  path.moveTo(cx + bubbleR, cy);
+  path.arc(cx, cy, bubbleR, 0, Math.PI * 2);
+  path.closePath();
+}
+
+function addTriangleBody(path, tipX, h) {
+  path.moveTo(0, 0);
+  path.lineTo(tipX, h / 2);
+  path.lineTo(0, h);
+  path.closePath();
+}
+
+function addXorTailArc(path, h, backCtrlX) {
+  // Trace forward and back so ctx.fill(path) encloses zero area on the open arc.
+  path.moveTo(0, 0);
+  path.quadraticCurveTo(backCtrlX, h / 2, 0, h);
+  path.quadraticCurveTo(backCtrlX, h / 2, 0, 0);
+}
+
+function buildGatePath(type, w, h) {
+  const path = new Path2D();
+  const bubbleR = Math.min(5, w * 0.12, h * 0.2);
+  const xorGap = Math.min(6, w * 0.1);
+  const backCtrlX = getOrBackCtrlX(w, h);
+
+  switch (type) {
+    case "and":
+      addAndBody(path, w, h);
+      break;
+    case "or":
+      addOrBody(path, 0, w, h, backCtrlX);
+      break;
+    case "not":
+      addTriangleBody(path, w - bubbleR * 2, h);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    case "Tri-state Buffer":
+      addTriangleBody(path, w, h);
+      break;
+    case "nor":
+      addOrBody(path, 0, w - bubbleR * 2, h, backCtrlX);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    case "nand":
+      addAndBody(path, w - bubbleR * 2, h);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    case "xor":
+      addXorTailArc(path, h, backCtrlX);
+      addOrBody(path, xorGap, w, h, backCtrlX);
+      break;
+    case "xnor":
+      addXorTailArc(path, h, backCtrlX);
+      addOrBody(path, xorGap, w - bubbleR * 2, h, backCtrlX);
+      addInversionBubble(path, w, h, bubbleR);
+      break;
+    default:
+      return null;
+  }
+
+  return path;
 }

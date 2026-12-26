@@ -490,6 +490,281 @@ newFolderModal.addEventListener("click", e => {
   if (e.target === newFolderModal) closeNewFolderModal();
 });
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const GATE_ICON_TYPES = new Set([
+  "and", "or", "not", "nor", "nand", "xor", "xnor",
+]);
+const COMPONENT_ICON_TYPES = new Set([
+  ...GATE_ICON_TYPES,
+  "input", "output", "clock", "Tri-state Buffer", "seven-seg",
+]);
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function appendLogicGradient(svg, type) {
+  const gradId = `gate-icon-grad-${type.replace(/[^a-z0-9_-]/gi, "-")}`;
+  const defs = createSvgEl("defs");
+  const grad = createSvgEl("linearGradient", { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(
+    createSvgEl("stop", {
+      offset: "0%",
+      style: "stop-color: var(--theme-gates-logic-gradientTop, var(--theme-gates-logic, #32323a))",
+    }),
+    createSvgEl("stop", {
+      offset: "100%",
+      style: "stop-color: var(--theme-gates-logic-gradientBottom, var(--theme-gates-logic, #25252E))",
+    }),
+  );
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+  return gradId;
+}
+
+function appendLeadsAndPorts(svg, leads, ports, portRadius = 2.8, portClass = "gate-port") {
+  for (const [x1, y1, x2, y2] of leads) {
+    svg.appendChild(createSvgEl("line", {
+      class: "gate-lead",
+      x1,
+      y1,
+      x2,
+      y2,
+    }));
+  }
+  return () => {
+    for (const [cx, cy, r = portRadius] of ports) {
+      svg.appendChild(createSvgEl("circle", { class: portClass, cx, cy, r }));
+    }
+  };
+}
+
+function createGateIconSvg(type) {
+  const x0 = 20;
+  const x1 = 52;
+  const y0 = 4;
+  const y1 = 30;
+  const h = y1 - y0;
+  const cy = (y0 + y1) / 2;
+  const leftPortX = 10;
+  const rightPortX = 62;
+  const bubbleR = 2.6;
+  const bodyEndX = x1 - bubbleR * 2;
+  const bubbleCx = x1 - bubbleR;
+  const orCtrlX = 8.4;
+  const xorGap = 4.4;
+
+  const isInverted = type === "not" || type === "nor" || type === "nand" || type === "xnor";
+  const isXor = type === "xor" || type === "xnor";
+  const isOrFamily = type === "or" || type === "nor" || isXor;
+  const endX = isInverted ? bodyEndX : x1;
+  const startX = isXor ? x0 + xorGap : x0;
+
+  const svg = createSvgEl("svg", {
+    class: "gate-card-icon",
+    viewBox: "0 0 72 34",
+    "aria-hidden": "true",
+  });
+  const gradId = appendLogicGradient(svg, type);
+
+  const inputYs = type === "not" ? [cy] : [11, 23];
+  const leads = inputYs.map(py => {
+    let attachX = x0;
+    if (isOrFamily) {
+      const t = (py - y0) / h;
+      attachX = Number((x0 + 2 * t * (1 - t) * orCtrlX).toFixed(2));
+    }
+    return [leftPortX, py, attachX, py];
+  });
+  leads.push([x1, cy, rightPortX, cy]);
+
+  const ports = [
+    ...inputYs.map(py => [leftPortX, py]),
+    [rightPortX, cy],
+  ];
+  const renderPorts = appendLeadsAndPorts(svg, leads, ports);
+
+  // Detached tail arc for XOR / XNOR
+  if (isXor) {
+    svg.appendChild(createSvgEl("path", {
+      class: "gate-arc",
+      d: `M${x0} ${y0} Q${x0 + orCtrlX} ${cy} ${x0} ${y1}`,
+    }));
+  }
+
+  // Gate body path
+  let d;
+  if (type === "not") {
+    d = `M${x0} 5 L${endX} ${cy} L${x0} 29 Z`;
+  } else if (isOrFamily) {
+    const bw = endX - startX;
+    const cp1x = (startX + bw * 0.45).toFixed(2);
+    const cp2x = (startX + bw * 0.80).toFixed(2);
+    const yTop = (y0 + h * 0.20).toFixed(2);
+    const yBot = (y0 + h * 0.80).toFixed(2);
+    d = `M${startX} ${y0} C${cp1x} ${y0} ${cp2x} ${yTop} ${endX} ${cy} ` +
+      `C${cp2x} ${yBot} ${cp1x} ${y1} ${startX} ${y1} Q${startX + orCtrlX} ${cy} ${startX} ${y0} Z`;
+  } else {
+    const rx = Math.min(h / 2, (endX - x0) * 0.55);
+    const splitX = (endX - rx).toFixed(2);
+    d = `M${x0} ${y0} H${splitX} A${rx} ${h / 2} 0 0 1 ${splitX} ${y1} H${x0} Z`;
+  }
+  svg.appendChild(createSvgEl("path", {
+    class: "gate-body",
+    d,
+    fill: `url(#${gradId})`,
+  }));
+
+  if (isInverted) {
+    svg.appendChild(createSvgEl("circle", {
+      class: "gate-body",
+      cx: bubbleCx,
+      cy,
+      r: bubbleR,
+      fill: `url(#${gradId})`,
+    }));
+  }
+
+  renderPorts();
+  return svg;
+}
+
+function createIoIconSvg(type) {
+  const svg = createSvgEl("svg", {
+    class: "gate-card-icon",
+    viewBox: "0 0 72 34",
+    "aria-hidden": "true",
+  });
+
+  if (type === "seven-seg") {
+    const ys = [7.5, 13.8, 20.2, 26.5];
+    const renderPorts = appendLeadsAndPorts(
+      svg,
+      ys.map(y => [21, y, 30, y]),
+      ys.map(y => [21, y]),
+      1.8,
+      "gate-port-sm",
+    );
+
+    svg.appendChild(createSvgEl("rect", {
+      class: "seven-seg-bezel",
+      x: 30,
+      y: 3,
+      width: 22,
+      height: 28,
+      rx: 3,
+    }));
+
+    // Sign bar + 7-segment digit "3" (mix of lit and unlit segments)
+    const segments = [
+      ["seven-seg-led-off", 33, 17, 35.5, 17],
+      ["seven-seg-led", 39.5, 7, 47, 7],
+      ["seven-seg-led", 48, 8.5, 48, 15.5],
+      ["seven-seg-led", 48, 18.5, 48, 25.5],
+      ["seven-seg-led", 39.5, 27, 47, 27],
+      ["seven-seg-led-off", 38.5, 18.5, 38.5, 25.5],
+      ["seven-seg-led-off", 38.5, 8.5, 38.5, 15.5],
+      ["seven-seg-led", 39.5, 17, 47, 17],
+    ];
+    for (const [cls, x1, y1, x2, y2] of segments) {
+      svg.appendChild(createSvgEl("line", { class: cls, x1, y1, x2, y2 }));
+    }
+
+    renderPorts();
+    return svg;
+  }
+
+  if (type === "Tri-state Buffer") {
+    const gradId = appendLogicGradient(svg, type);
+    const renderPorts = appendLeadsAndPorts(
+      svg,
+      [
+        [10, 21, 20, 21],
+        [36, 4.5, 36, 16],
+        [52, 21, 62, 21],
+      ],
+      [
+        [10, 21],
+        [36, 4.5, 2.6],
+        [62, 21],
+      ],
+    );
+    svg.appendChild(createSvgEl("path", {
+      class: "gate-body",
+      d: "M20 11 L52 21 L20 31 Z",
+      fill: `url(#${gradId})`,
+    }));
+    renderPorts();
+    return svg;
+  }
+
+  // "input", "output", and "clock" share the horizontally centered rounded square body
+  const isOutput = type === "output";
+  const boxW = 24;
+  const boxX = (72 - boxW) / 2;
+  const leadLen = 12;
+  const leads = isOutput
+    ? [[boxX - leadLen, 17, boxX, 17]]
+    : [[boxX + boxW, 17, boxX + boxW + leadLen, 17]];
+  const ports = isOutput
+    ? [[boxX - leadLen, 17]]
+    : [[boxX + boxW + leadLen, 17]];
+  const renderPorts = appendLeadsAndPorts(svg, leads, ports);
+
+  svg.appendChild(createSvgEl("rect", {
+    class: `gate-body ${isOutput ? "io-output-body" : "io-input-body"}`,
+    x: boxX,
+    y: 5,
+    width: boxW,
+    height: 24,
+    rx: 4.5,
+  }));
+
+  if (type === "clock") {
+    svg.appendChild(createSvgEl("path", {
+      class: "io-wave",
+      d: "M29 17 V11 H36 V23 H43 V17",
+    }));
+  } else {
+    const text = createSvgEl("text", {
+      class: `io-text ${isOutput ? "io-output-text" : "io-input-text"}`,
+      x: boxX + boxW / 2,
+      y: 17.5,
+    });
+    text.textContent = isOutput ? "X" : "0";
+    svg.appendChild(text);
+  }
+
+  renderPorts();
+  return svg;
+}
+
+function createComponentIconSvg(type) {
+  return GATE_ICON_TYPES.has(type)
+    ? createGateIconSvg(type)
+    : createIoIconSvg(type);
+}
+
+function decorateComponentButtons() {
+  document
+    .querySelectorAll("#section-io .addComponent, #section-gates .addComponent")
+    .forEach(button => {
+      const type = button.dataset.type;
+      if (!COMPONENT_ICON_TYPES.has(type) || button.querySelector(".gate-card-icon")) return;
+
+      const labelText = button.textContent.trim();
+      const label = document.createElement("span");
+      label.className = "gate-card-label";
+      label.textContent = labelText;
+
+      button.replaceChildren(createComponentIconSvg(type), label);
+    });
+}
+
 // ─── Main init ──────────────────────────────────────────────────
 export function initToolbar(
   p,
@@ -538,6 +813,8 @@ export function initToolbar(
     overlay: settingsOverlay,
     onOpen: () => { renderThemeGrid(); },
   });
+
+  decorateComponentButtons();
 
   // Built-in component buttons
   document.querySelectorAll(".addComponent").forEach(button => {
