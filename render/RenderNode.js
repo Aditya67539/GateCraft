@@ -30,11 +30,16 @@ export class RenderNode {
   }
 
   getOutputPortPositionByIndex(index, totalOutputs) {
-    const spacing = this.height / totalOutputs;
-    return {
-      x: this.x + this.width + GRID_SIZE,
-      y: this.y + spacing * index + spacing / 2,
-    };
+    if (this.gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+      const spacing = this.height / totalOutputs;
+      return {
+        x: this.x + this.width + GRID_SIZE,
+        y: this.y + spacing * (index + 0.5),
+      };
+    }
+
+    const ports = PRIMITIVE_GATE_DEFS[this.gate.type].outputs;
+    return this.getPortPosition(ports[index], ports);
   }
 
   getInputPortPosition(wire) {
@@ -44,11 +49,52 @@ export class RenderNode {
   }
 
   getInputPortPositionByIndex(index, totalInputs) {
-    const spacing = this.height / totalInputs;
-    return {
-      x: this.x - GRID_SIZE,
-      y: this.y + spacing * index + spacing / 2
-    };
+    if (this.gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+      const spacing = this.height / totalInputs;
+      return {
+        x: this.x - GRID_SIZE,
+        y: this.y + spacing * (index + 0.5),
+      };
+    }
+
+    const ports = PRIMITIVE_GATE_DEFS[this.gate.type].inputs;
+    return this.getPortPosition(ports[index], ports);
+  }
+
+  getPortPosition(port, ports) {
+    const sidePorts = ports.filter(p => p.side === port.side);
+    const totalPorts = sidePorts.length;
+
+    const horizontal = port.side === "top" || port.side === "bottom";
+    const spacing = (horizontal ? this.width : this.height) / totalPorts;
+
+    const sideIndex = sidePorts.indexOf(port);
+
+    switch(port.side) {
+      case "left":
+        return {
+          x: this.x - GRID_SIZE,
+          y: this.y + spacing * (sideIndex + 0.5),
+        };
+      
+      case "right":
+        return {
+          x: this.x + this.width + GRID_SIZE,
+          y: this.y + spacing * (sideIndex + 0.5),
+        };
+      
+      case "top":
+        return {
+          x: this.x + spacing * (sideIndex + 0.5),
+          y: this.y - GRID_SIZE,
+        };
+
+      case "bottom":
+        return {
+          x: this.x + spacing * (sideIndex + 0.5),
+          y: this.y + this.height + GRID_SIZE,
+        };
+    }
   }
 
   getBounds(padding = 4) {
