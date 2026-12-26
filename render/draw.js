@@ -37,6 +37,7 @@ import {
   WAYPOINT_STROKE_WEIGHT,
   SIGNAL_MAP,
   GATE_CATEGORIES,
+  PRIMITIVE_GATE_DEFS,
   LABEL_FONT_SIZE,
   LABEL_PADDING_X,
   LABEL_PADDING_Y,
@@ -636,16 +637,45 @@ function shadeColor(hex, percent) {
   return `rgb(${r | 0}, ${g | 0}, ${b | 0})`;
 }
 
+function getPortSide(gate, portType, index) {
+  if (gate.category !== GATE_CATEGORIES.PRIMITIVE) {
+    return portType === "input" ? "left" : "right";
+  }
+  const defs = PRIMITIVE_GATE_DEFS[gate.type];
+  const list = portType === "input" ? defs?.inputs : defs?.outputs;
+  return list?.[index]?.side || (portType === "input" ? "left" : "right");
+}
+
+function getPinStartPoint(renderNode, port, side) {
+  switch (side) {
+    case "top":
+      return { x: port.x, y: renderNode.y };
+    case "bottom":
+      return { x: port.x, y: renderNode.y + renderNode.height };
+    case "right":
+      return { x: renderNode.x + renderNode.width, y: port.y };
+    case "left":
+    default:
+      return {
+        x: renderNode.x + getInputPinOffsetX(renderNode, port.y),
+        y: port.y,
+      };
+  }
+}
+
 /**
  * Draws a smoothly flared "pin" with a rigid body and a flanged base,
- * matching the 3D metallic look of the mockup.
+ * oriented outward from the gate edge along the port's side.
  *
  * @param {Object} p - p5 instance
- * @param {number} x1,y1 - point at the gate edge (thick end)
- * @param {number} x2,y2 - point at the port (thin end)
+ * @param {RenderNode} renderNode - parent gate render node
+ * @param {{x: number, y: number}} port - port circle center position
+ * @param {'left'|'right'|'top'|'bottom'} side - side of the gate the port sits on
  * @param {string} baseColor - hex color the pin is built around
  */
-function drawPin(p, x1, y1, x2, y2, baseColor) {
+function drawPin(p, renderNode, port, side, baseColor) {
+  const { x: x1, y: y1 } = getPinStartPoint(renderNode, port, side);
+  const { x: x2, y: y2 } = port;
   const ctx = p.drawingContext;
 
   const dx = x2 - x1;
@@ -713,19 +743,13 @@ function drawPin(p, x1, y1, x2, y2, baseColor) {
   ctx.restore();
 }
 
-function drawOutputPort(renderNode, theme, p, highlightedPortIndex = null) {
-  const gate = renderNode.gate;
-  if (
-    gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    gate.type === "output"
-  ) return;
-  const totalOutputs = gate.outputCount;
+function drawPorts(renderNode, portType, count, getPortPosition, theme, p, highlightedPortIndex) {
   const pinColor = theme.wires.ghost.hex;
-  const gateEdgeX = renderNode.x + renderNode.width;
 
-  for (let i = 0; i < totalOutputs; i++) {
-    const port = renderNode.getOutputPortPositionByIndex(i, totalOutputs);
-    drawPin(p, gateEdgeX, port.y, port.x, port.y, pinColor);
+  for (let i = 0; i < count; i++) {
+    const port = getPortPosition(i, count);
+    const side = getPortSide(renderNode.gate, portType, i);
+    drawPin(p, renderNode, port, side, pinColor);
     p.fill(theme.accent.hex);
     p.stroke(theme.text.primary.hex);
     const isHovering = highlightedPortIndex === i;
@@ -733,6 +757,24 @@ function drawOutputPort(renderNode, theme, p, highlightedPortIndex = null) {
     p.strokeWeight(PORT_STROKE_WEIGHT);
     p.circle(port.x, port.y, radius);
   }
+}
+
+function drawOutputPort(renderNode, theme, p, highlightedPortIndex = null) {
+  const gate = renderNode.gate;
+  if (
+    gate.category === GATE_CATEGORIES.PRIMITIVE &&
+    gate.type === "output"
+  ) return;
+
+  drawPorts(
+    renderNode,
+    "output",
+    gate.outputCount,
+    (i, n) => renderNode.getOutputPortPositionByIndex(i, n),
+    theme,
+    p,
+    highlightedPortIndex,
+  );
 }
 
 function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
@@ -744,21 +786,16 @@ function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
       gate.type === "clock"
     )
   ) return;
-  const totalInputs = gate.inputCount;
-  const pinColor = theme.wires.ghost.hex;
-  const gateEdgeX = renderNode.x;
 
-  for (let i = 0; i < totalInputs; i++) {
-    const port = renderNode.getInputPortPositionByIndex(i, totalInputs);
-    const pinStartX = gateEdgeX + getInputPinOffsetX(renderNode, port.y);
-    drawPin(p, pinStartX, port.y, port.x, port.y, pinColor);
-    p.fill(theme.accent.hex);
-    p.stroke(theme.text.primary.hex);
-    const isHovering = highlightedPortIndex === i;
-    const radius = isHovering ? HOVERED_PORT_RADIUS : PORT_RADIUS;
-    p.strokeWeight(PORT_STROKE_WEIGHT);
-    p.circle(port.x, port.y, radius);
-  }
+  drawPorts(
+    renderNode,
+    "input",
+    gate.inputCount,
+    (i, n) => renderNode.getInputPortPositionByIndex(i, n),
+    theme,
+    p,
+    highlightedPortIndex,
+  );
 }
 
 function isPortHovered(gate, portType, portIndex) {
