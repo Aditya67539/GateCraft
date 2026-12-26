@@ -11,6 +11,7 @@ export class RenderNode {
     const { width, height } = computeSize(this.gate);
     this.width = width;
     this.height = height;
+    this.portSides = getPortSides(this.gate);
   }
 
   containsPoint(px, py) {
@@ -98,17 +99,16 @@ export class RenderNode {
   }
 
   getBounds(padding = 4) {
-    const portSides = getPortSides(this.gate);
     let top = this.y - padding;
     let bottom = this.y + this.height + padding;
     let left = this.x - padding;
     let right = this.x + this.width + padding;
     const portWidth = PORT_RADIUS / 2 + GRID_SIZE;
 
-    if (portSides.has("left")) left -= portWidth;
-    if (portSides.has("right")) right += portWidth;
-    if (portSides.has("top")) top -= portWidth;
-    if (portSides.has("bottom")) bottom += portWidth;
+    if (this.portSides.has("left")) left -= portWidth;
+    if (this.portSides.has("right")) right += portWidth;
+    if (this.portSides.has("top")) top -= portWidth;
+    if (this.portSides.has("bottom")) bottom += portWidth;
 
     return { left, right, top, bottom };
   }
