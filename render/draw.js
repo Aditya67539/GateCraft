@@ -20,10 +20,6 @@ import {
   DISPLAY_SIGN_GAP_FACTOR,
   DISPLAY_BEVEL_FACTOR,
   DISPLAY_LED_GAP_FACTOR,
-  PIN_THICK_AT_GATE,
-  PIN_THICK_AT_PORT,
-  PIN_TENSION_BASE_FACTOR,
-  PIN_TENSION_PORT_FACTOR,
   TOOLTIP_FONT_SIZE,
   TOOLTIP_PADDING_X,
   TOOLTIP_HEIGHT,
@@ -609,34 +605,6 @@ function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
 }
 
 
-
-/**
- * Lightens (percent > 0) or darkens (percent < 0) a hex color by mixing
- * it toward white or black. Returns an rgb() string.
- */
-function shadeColor(hex, percent) {
-  hex = hex.replace(/^#/, "");
-  if (hex.length === 3) hex = hex.split("").map(c => c + c).join("");
-  let r = parseInt(hex.slice(0, 2), 16);
-  let g = parseInt(hex.slice(2, 4), 16);
-  let b = parseInt(hex.slice(4, 6), 16);
-
-  if (percent >= 0) {
-    r += (255 - r) * percent;
-    g += (255 - g) * percent;
-    b += (255 - b) * percent;
-  } else {
-    r *= 1 + percent;
-    g *= 1 + percent;
-    b *= 1 + percent;
-  }
-
-  r = Math.max(0, Math.min(255, r));
-  g = Math.max(0, Math.min(255, g));
-  b = Math.max(0, Math.min(255, b));
-  return `rgb(${r | 0}, ${g | 0}, ${b | 0})`;
-}
-
 function getPortSide(gate, portType, index) {
   if (gate.category !== GATE_CATEGORIES.PRIMITIVE) {
     return portType === "input" ? "left" : "right";
@@ -656,7 +624,7 @@ function getTrianglePinOffsetY(renderNode, portX) {
     return 0;
   }
   const localX = Math.max(0, Math.min(renderNode.width, portX - renderNode.x));
-  return (renderNode.height / 2) * (localX / renderNode.width) + GATE_STROKE_WEIGHT * 0.35;
+  return (renderNode.height / 2) * (localX / renderNode.width);
 }
 
 function getPinStartPoint(renderNode, port, side) {
@@ -683,87 +651,24 @@ function getPinStartPoint(renderNode, port, side) {
 }
 
 /**
- * Draws a smoothly flared "pin" with a rigid body and a flanged base,
- * oriented outward from the gate edge along the port's side.
+ * Draws a straight pin line from the gate edge to the port center.
  *
  * @param {Object} p - p5 instance
  * @param {RenderNode} renderNode - parent gate render node
  * @param {{x: number, y: number}} port - port circle center position
  * @param {'left'|'right'|'top'|'bottom'} side - side of the gate the port sits on
- * @param {string} baseColor - hex color the pin is built around
+ * @param {string} color - stroke color for the pin
  */
-function drawPin(p, renderNode, port, side, baseColor) {
+function drawPin(p, renderNode, port, side, color) {
   const { x: x1, y: y1 } = getPinStartPoint(renderNode, port, side);
-  const { x: x2, y: y2 } = port;
-  const ctx = p.drawingContext;
 
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy) || 1;
-
-  // Unit direction along the pin, and unit normal perpendicular to it
-  const ux = dx / len;
-  const uy = dy / len;
-  const nx = -uy;
-  const ny = ux;
-
-  const thickStart = PIN_THICK_AT_GATE;
-  const thickEnd = PIN_THICK_AT_PORT;
-
-  const offset = (ptX, ptY, thickness, side) => ({
-    x: ptX + side * nx * (thickness / 2),
-    y: ptY + side * ny * (thickness / 2),
-  });
-
-  // Gate edge (thick end)
-  const top0 = offset(x1, y1, thickStart, 1);
-  const bottom0 = offset(x1, y1, thickStart, -1);
-
-  // Port edge (thin end)
-  const top3 = offset(x2, y2, thickEnd, 1);
-  const bottom3 = offset(x2, y2, thickEnd, -1);
-
-  // ASYMMETRIC TENSION: The secret to the flanged shape.
-  // A small base tension forces a quick flare at the gate.
-  // A large port tension forces the curve to stay thin/straight for most of its length.
-  const tensionBase = len * PIN_TENSION_BASE_FACTOR;
-  const tensionPort = len * PIN_TENSION_PORT_FACTOR;
-
-  const topCp1 = { x: top0.x + ux * tensionBase, y: top0.y + uy * tensionBase };
-  const topCp2 = { x: top3.x - ux * tensionPort, y: top3.y - uy * tensionPort };
-
-  const bottomCp2 = { x: bottom3.x - ux * tensionPort, y: bottom3.y - uy * tensionPort };
-  const bottomCp1 = { x: bottom0.x + ux * tensionBase, y: bottom0.y + uy * tensionBase };
-
-  // High-contrast gradient to simulate a shiny metallic cylinder
-  const grad = ctx.createLinearGradient(top0.x, top0.y, bottom0.x, bottom0.y);
-  grad.addColorStop(0.0, shadeColor(baseColor, -0.6)); // Dark top rim
-  grad.addColorStop(0.25, shadeColor(baseColor, 0.6)); // Sharp, bright off-center highlight
-  grad.addColorStop(0.55, baseColor);                  // Mid-tone body
-  grad.addColorStop(1.0, shadeColor(baseColor, -0.7)); // Dark bottom shadow
-
-  ctx.save();
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-
-  ctx.moveTo(top0.x, top0.y);
-
-  // Draw top curve
-  ctx.bezierCurveTo(topCp1.x, topCp1.y, topCp2.x, topCp2.y, top3.x, top3.y);
-
-  // Cap at the port
-  ctx.lineTo(bottom3.x, bottom3.y);
-
-  // Draw bottom curve
-  ctx.bezierCurveTo(bottomCp2.x, bottomCp2.y, bottomCp1.x, bottomCp1.y, bottom0.x, bottom0.y);
-
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  p.stroke(color);
+  p.strokeWeight(GATE_STROKE_WEIGHT);
+  p.line(x1, y1, port.x, port.y);
 }
 
 function drawPorts(renderNode, portType, count, getPortPosition, theme, p, highlightedPortIndex) {
-  const pinColor = theme.wires.ghost.hex;
+  const pinColor = theme.gates.logic.stroke || theme.wires.ghost.hex;
 
   for (let i = 0; i < count; i++) {
     const port = getPortPosition(i, count);
