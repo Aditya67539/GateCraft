@@ -100,6 +100,13 @@ export const PRIMITIVE_GATE_DEFS = deepFreeze({
     outputs: [],
   },
 
+  clock: {
+    inputs: [],
+    outputs: [
+      { side: "right" },
+    ],
+  },
+
   "seven-seg": {
     inputs: [
       { side: "left", label: "a" },
