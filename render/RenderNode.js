@@ -203,6 +203,7 @@ export function snapPointToGrid(x, y) {
 
 
 function getPortSides(gate) {
+  if (gate.category === GATE_CATEGORIES.COMPOSITE) return new Set(["left", "right"]);
   const { inputs, outputs } = PRIMITIVE_GATE_DEFS[gate.type];
   return new Set([...inputs, ...outputs].map(port => port.side));
 }
