@@ -1,4 +1,4 @@
-import { FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_LABEL_SIZE, PORT_RADIUS } from "../constants.js";
+import { FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_RADIUS, PRIMITIVE_GATE_DEFS } from "../constants.js";
 import { createPrimitiveGate, createCompositeGate } from "../logic/gates.js";
 import { state } from "../state.js";
 
@@ -52,12 +52,18 @@ export class RenderNode {
   }
 
   getBounds(padding = 4) {
-    const top = this.y - padding;
-    const bottom = this.y + this.height + padding;
-    let left = this.x - PORT_RADIUS / 2 - padding / 2;
-    let right = this.x + this.width + PORT_RADIUS / 2 + padding / 2;
-    if (this.gate.inputCount !== 0) left -= GRID_SIZE;
-    if (this.gate.outputCount !== 0) right += GRID_SIZE;
+    const portSides = getPortSides(this.gate);
+    let top = this.y - padding;
+    let bottom = this.y + this.height + padding;
+    let left = this.x - padding;
+    let right = this.x + this.width + padding;
+    const portWidth = PORT_RADIUS / 2 + GRID_SIZE;
+
+    if (portSides.has("left")) left -= portWidth;
+    if (portSides.has("right")) right += portWidth;
+    if (portSides.has("top")) top -= portWidth;
+    if (portSides.has("bottom")) bottom += portWidth;
+
     return { left, right, top, bottom };
   }
 }
@@ -193,4 +199,10 @@ export function snapPointToGrid(x, y) {
   point.x = Math.round((x - GRID_OFFSET) / GRID_SIZE) * GRID_SIZE + GRID_OFFSET;
   point.y = Math.round((y - GRID_OFFSET) / GRID_SIZE) * GRID_SIZE + GRID_OFFSET;
   return point;
+}
+
+
+function getPortSides(gate) {
+  const { inputs, outputs } = PRIMITIVE_GATE_DEFS[gate.type];
+  return new Set([...inputs, ...outputs].map(port => port.side));
 }
