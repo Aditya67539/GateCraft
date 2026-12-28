@@ -659,20 +659,25 @@ function createIoIconSvg(type) {
       rx: 3,
     }));
 
-    // Sign bar + 7-segment digit "3" (mix of lit and unlit segments)
+    // 7-segment digit "3" + decimal point (mix of lit and unlit segments)
     const segments = [
-      ["seven-seg-led-off", 33, 17, 35.5, 17],
-      ["seven-seg-led", 39.5, 7, 47, 7],
-      ["seven-seg-led", 48, 8.5, 48, 15.5],
-      ["seven-seg-led", 48, 18.5, 48, 25.5],
-      ["seven-seg-led", 39.5, 27, 47, 27],
-      ["seven-seg-led-off", 38.5, 18.5, 38.5, 25.5],
-      ["seven-seg-led-off", 38.5, 8.5, 38.5, 15.5],
-      ["seven-seg-led", 39.5, 17, 47, 17],
+      ["seven-seg-led", 35.2, 7, 42.7, 7],
+      ["seven-seg-led", 43.7, 8.5, 43.7, 15.5],
+      ["seven-seg-led", 43.7, 18.5, 43.7, 25.5],
+      ["seven-seg-led", 35.2, 27, 42.7, 27],
+      ["seven-seg-led-off", 34.2, 18.5, 34.2, 25.5],
+      ["seven-seg-led-off", 34.2, 8.5, 34.2, 15.5],
+      ["seven-seg-led", 35.2, 17, 42.7, 17],
     ];
     for (const [cls, x1, y1, x2, y2] of segments) {
       svg.appendChild(createSvgEl("line", { class: cls, x1, y1, x2, y2 }));
     }
+    svg.appendChild(createSvgEl("circle", {
+      class: "seven-seg-dp",
+      cx: 47.4,
+      cy: 27,
+      r: 1.1,
+    }));
 
     renderPorts();
     return svg;
