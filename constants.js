@@ -121,6 +121,16 @@ export const PRIMITIVE_GATE_DEFS = deepFreeze({
     outputs: [],
   },
 
+  "hex-display": {
+    inputs: [
+      { side: "left", label: "A0" },
+      { side: "left", label: "A1" },
+      { side: "left", label: "A2" },
+      { side: "left", label: "A3" },
+    ],
+    outputs: [],
+  },
+
   "Tri-state Buffer": {
     inputs: [
       { side: "top",  label: "enable" },
