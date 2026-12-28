@@ -247,12 +247,39 @@ class SegmentDisplay extends ConnectableGate {
 }
 
 
+// bit 0 = segment a, bit 6 = segment g
+const HEX_FONT = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07,
+                  0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71];
+
+
 export function updateSevenSegDisplaySegments(display) {
   for (let i = 0; i < SEGMENT_COUNT; i++) {
     display.segments[i] = display.inputs[i]?.signal ?? X;
   }
 }
 
+export function getHexValue(display) {
+  let value = 0;
+  for (let i = 0; i < display.inputCount; i++) {
+    const signal = display.inputs[i]?.signal ?? X;
+
+    if (signal === E) {
+      return { error: true };
+    }
+    if (signal !== LOW && signal !== HIGH) {
+      return null;
+    }
+
+    if (signal === HIGH) value |= 1 << i;
+  }
+  return value;
+}
+
+export function updateHexDisplaySegments(display, value) {
+  for (let i = 0; i < SEGMENT_COUNT; i++) {
+    display.segments[i] = (HEX_FONT[value] >> i) & 1 ? HIGH : LOW;
+  }
+}
 
 export class SevenSegmentDisplay extends SegmentDisplay {
   constructor() {
@@ -274,7 +301,12 @@ export class HexDisplay extends SegmentDisplay {
   }
 
   evaluate() {
-    // TODO: Implement evaluation method
+    const value = getHexValue(this);
+
+    if (value === null) this.segments.fill(X);
+    else if (value?.error) this.segments.fill(E);
+    else updateHexDisplaySegments(this, value);
+
     return { ok: true, output: this.tempOutput };
   }
 }
