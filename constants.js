@@ -116,7 +116,7 @@ export const PRIMITIVE_GATE_DEFS = deepFreeze({
       { side: "left", label: "e" },
       { side: "left", label: "f" },
       { side: "left", label: "g" },
-      { side: "left", label: "h" },
+      { side: "left", label: "dp" },
     ],
     outputs: [],
   },
