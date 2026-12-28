@@ -171,8 +171,9 @@ export const PORT_RADIUS = 11;
 export const HOVERED_PORT_RADIUS = 14;
 
 // Seven-segment display layout factors
-export const DISPLAY_SIGN_WIDTH_FACTOR = 2;
-export const DISPLAY_SIGN_GAP_FACTOR = 0.5;
+export const DISPLAY_DP_SIZE_FACTOR = 1;
+export const DISPLAY_DP_GAP_FACTOR = 0.5;
+export const DISPLAY_DIGIT_ASPECT_RATIO = 5 / 9;
 export const DISPLAY_BEVEL_FACTOR = 0.5;
 export const DISPLAY_LED_GAP_FACTOR = 0.125;
 
