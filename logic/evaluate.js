@@ -1,4 +1,4 @@
-import { GATE_CATEGORIES, SIGNAL } from '../constants.js';
+import { GATE_CATEGORIES, SEGMENT_COUNT, SIGNAL } from '../constants.js';
 import { showToast } from '../ui/toast.js';
 import { wasmInstance, wasmMemory } from './wasmCore.js';
 
@@ -720,8 +720,8 @@ export function evaluateWasm(circuit, acc, typedArrays) {
     if (acc.displayGates) {
       for (let i = 0; i < acc.displayGates.length; i++) {
         const gate = acc.displayGates[i];
-        for (let j = 0; j < gate.inputCount; j++) {
-          gate.output[j] = gate.inputs[j] ? gate.inputs[j].signal : X;
+        for (let j = 0; j < SEGMENT_COUNT; j++) {
+          gate.segments[j] = gate.inputs[j] ? gate.inputs[j].signal : X;
         }
       }
     }
