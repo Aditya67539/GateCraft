@@ -139,7 +139,10 @@ export function drawGate(node, p, theme, options = {}) {
 
   if (
     node.gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    node.gate.type === "seven-seg"
+    (
+      node.gate.type === "seven-seg" ||
+      node.gate.type === "hex-display"
+    )
   ) {
     const segmentIndex = interactionBlocked ? null : highlightedSegmentIndex
     drawDisplay(node, p, segmentIndex);

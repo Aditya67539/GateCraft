@@ -169,7 +169,7 @@ export function spawnCompositeNode(name, circuitData, mouseX, mouseY) {
 
 function computeSize(gate) {
   if (gate.category === GATE_CATEGORIES.PRIMITIVE) {
-    if (gate.type === "seven-seg") {
+    if (gate.type === "seven-seg" || gate.type === "hex-display") {
       return { width: 9 * GRID_SIZE, height: 11 * GRID_SIZE };
     }
     if (
