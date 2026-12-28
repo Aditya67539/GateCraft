@@ -1,6 +1,6 @@
 import { Wire } from "./wire.js";
 import { evaluateAll } from "./evaluate.js";
-import { GATE_CATEGORIES, PRIMITIVE_GATE_DEFS, SIGNAL } from "../constants.js";
+import { GATE_CATEGORIES, PRIMITIVE_GATE_DEFS, SEGMENT_COUNT, SIGNAL } from "../constants.js";
 
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
@@ -231,22 +231,29 @@ export class CompositeGate extends ConnectableGate {
   }
 }
 
-export class SevenSegmentDisplay extends ConnectableGate {
-  constructor() {
+class SegmentDisplay extends ConnectableGate {
+  constructor(type) {
     super();
     this.id = Logic.nextId++;
     this.category = GATE_CATEGORIES.PRIMITIVE;
-    this.type = "seven-seg";
-    this.inputCount = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
+    this.type = type;
+    this.inputCount  = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
     this.outputCount = PRIMITIVE_GATE_DEFS[this.type].outputs.length;
     this.inputs = new Array(this.inputCount).fill(undefined);
-    this.output = new Array(this.inputCount).fill(X);
-    this.tempOutput = new Array(this.inputCount).fill(X);
+    this.output = X;
+    this.tempOutput = X;
+    this.segments = new Array(SEGMENT_COUNT).fill(X);
+  }
+}
+
+export class SevenSegmentDisplay extends SegmentDisplay {
+  constructor() {
+    super("seven-seg");
   }
 
   evaluate() {
     for (let i = 0; i < this.inputCount; i++) {
-      this.tempOutput[i] = this.inputs[i]?.signal ?? X;
+      this.segments[i] = this.inputs[i]?.signal ?? X;
     }
     return { ok: true, output: this.tempOutput };
   }
