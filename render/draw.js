@@ -442,7 +442,7 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
 /**
  * Draws the 7 digit segments and bottom-right decimal point inside a display area.
  *
- * @param {Array<number>} output - Signal values for segments 0-7 (a-g, dp)
+ * @param {Array<number>} segments - Signal values for segments 0-7 (a-g, dp)
  * @param {number} x - Top-left x of the display bezel
  * @param {number} y - Top-left y of the display bezel
  * @param {number} width - Width of the display bezel
@@ -452,7 +452,7 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
  * @param {Object} p - The p5 instance
  * @param {number|null} [highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
  */
-function drawSevenSegSegments(output, x, y, width, height, padding, thickness, p, highlightedSegmentIndex = null) {
+function drawSevenSegSegments(segments, x, y, width, height, padding, thickness, p, highlightedSegmentIndex = null) {
   const theme = getActiveTheme();
 
   // 1. Setup interlocking geometry variables
@@ -475,7 +475,7 @@ function drawSevenSegSegments(output, x, y, width, height, padding, thickness, p
   const hSegW = digitW - T;            // Width of horizontal segments
   const vSegH = digitH / 2 - T / 2;    // Height of vertical segments
 
-  const colors = output.map(segment => {
+  const colors = segments.map(segment => {
     if (segment === 0 || segment === 3) return "#2a1a1a";
     const stateKey = SIGNAL_MAP[segment]?.key || "x";
     return theme.gates.output[stateKey].hex;
@@ -538,7 +538,7 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
   p.noStroke();
 
-  drawSevenSegSegments(gate.output, x, y, width, height, GRID_SIZE, GRID_SIZE, p, highlightedSegmentIndex);
+  drawSevenSegSegments(gate.segments, x, y, width, height, GRID_SIZE, GRID_SIZE, p, highlightedSegmentIndex);
 }
 
 /**
@@ -562,7 +562,7 @@ function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
   p.fill("#090808");
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
 
-  drawSevenSegSegments(displayGate.output, x, y, width, height, padding, thickness, p);
+  drawSevenSegSegments(displayGate.segments, x, y, width, height, padding, thickness, p);
 }
 
 
