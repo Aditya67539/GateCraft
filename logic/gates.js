@@ -268,6 +268,17 @@ export class SevenSegmentDisplay extends SegmentDisplay {
   }
 }
 
+export class HexDisplay extends SegmentDisplay {
+  constructor() {
+    super("hex-display");
+  }
+
+  evaluate() {
+    // TODO: Implement evaluation method
+    return { ok: true, output: this.tempOutput };
+  }
+}
+
 export class Bus {
   constructor() {
     this.id = Logic.nextId++;
@@ -322,6 +333,8 @@ export function createPrimitiveGate(type) {
     ? new Clock()
     : type === "seven-seg"
     ? new SevenSegmentDisplay()
+    : type === "hex-display"
+    ? new HexDisplay()
     : type === "Tri-state Buffer"
     ? new TriStateBuffer()
     : type === "bus"
