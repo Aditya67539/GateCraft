@@ -246,6 +246,14 @@ class SegmentDisplay extends ConnectableGate {
   }
 }
 
+
+export function updateSevenSegmentDisplay(display) {
+  for (let i = 0; i < SEGMENT_COUNT; i++) {
+    display.segments[i] = display.inputs[i]?.signal ?? X;
+  }
+}
+
+
 export class SevenSegmentDisplay extends SegmentDisplay {
   constructor() {
     super("seven-seg");
@@ -255,6 +263,7 @@ export class SevenSegmentDisplay extends SegmentDisplay {
     for (let i = 0; i < this.inputCount; i++) {
       this.segments[i] = this.inputs[i]?.signal ?? X;
     }
+    updateSevenSegmentDisplay(this);
     return { ok: true, output: this.tempOutput };
   }
 }
