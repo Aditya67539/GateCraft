@@ -1,6 +1,10 @@
 import { GATE_CATEGORIES, SEGMENT_COUNT, SIGNAL } from '../constants.js';
 import { showToast } from '../ui/toast.js';
-import { updateSevenSegDisplaySegments } from './gates.js';
+import {
+  getHexValue,
+  updateSevenSegDisplaySegments,
+  updateHexDisplaySegments
+} from './gates.js';
 import { wasmInstance, wasmMemory } from './wasmCore.js';
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
@@ -625,7 +629,7 @@ export function buildTypedArrays(acc) {
           acc.inputGates.push(gate);
           acc.inputOffsets.push(acc.outputOffset[entry]);
         }
-      } else if (gate.type === "seven-seg") {
+      } else if (gate.type === "seven-seg" || gate.type === "hex-display") {
         acc.displayGates.push(gate);
       } else {
         acc.syncGates.push(gate);
@@ -715,7 +719,15 @@ export function evaluateWasm(circuit, acc, typedArrays) {
     if (acc.displayGates) {
       for (let i = 0; i < acc.displayGates.length; i++) {
         const gate = acc.displayGates[i];
-        updateSevenSegDisplaySegments(gate);
+        if (gate.type === "seven-seg") {
+          updateSevenSegDisplaySegments(gate);
+        } else if (gate.type === "hex-display") {
+          const value = getHexValue(gate);
+
+          if (value === null) gate.segments.fill(X);
+          else if (value?.error) this.segments.fill(E);
+          else updateHexDisplaySegments(gate, value);
+        }
       }
     }
   } else {
