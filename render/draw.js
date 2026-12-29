@@ -15,10 +15,11 @@ import {
   WAYPOINT_RADIUS,
   BUS_POINT_RADIUS,
   BUS_BOUNDS_PADDING,
-  SEVEN_SEG_GRID_HEIGHT,
+  DISPLAY_THICKNESS_RATIO,
+  DISPLAY_PADDING_X_RATIO,
+  DISPLAY_PADDING_Y_RATIO,
   DISPLAY_DP_SIZE_FACTOR,
   DISPLAY_DP_GAP_FACTOR,
-  DISPLAY_DIGIT_ASPECT_RATIO,
   DISPLAY_BEVEL_FACTOR,
   DISPLAY_LED_GAP_FACTOR,
   TOOLTIP_FONT_SIZE,
@@ -450,29 +451,27 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
  * @param {number} y - Top-left y of the display bezel
  * @param {number} width - Width of the display bezel
  * @param {number} height - Height of the display bezel
- * @param {number} padding - Inner vertical padding
- * @param {number} thickness - Segment thickness
  * @param {Object} p - The p5 instance
  * @param {number|null} [highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
  */
-function drawSevenSegSegments(segments, x, y, width, height, padding, thickness, p, highlightedSegmentIndex = null) {
+function drawSevenSegSegments(segments, x, y, width, height, p, highlightedSegmentIndex = null) {
   const theme = getActiveTheme();
 
-  // 1. Setup interlocking geometry variables
-  const T = thickness;
+  // 1. Scale padding and segment thickness proportionally to the display dimensions
+  const paddingX = width * DISPLAY_PADDING_X_RATIO;
+  const paddingY = height * DISPLAY_PADDING_Y_RATIO;
+  const T = height * DISPLAY_THICKNESS_RATIO;
   const bevel = T * DISPLAY_BEVEL_FACTOR;
   const gap = T * DISPLAY_LED_GAP_FACTOR; // Creates the tiny separation between LEDs
 
   const dpSize = T * DISPLAY_DP_SIZE_FACTOR;
   const dpGap = T * DISPLAY_DP_GAP_FACTOR;
 
-  // 2. Define the core bounding box for the '8' figure + bottom-right decimal point
-  const digitH = height - padding * 2;
-  const maxDigitW = width - padding * 2 - dpSize - dpGap;
-  const digitW = Math.min(maxDigitW, digitH * DISPLAY_DIGIT_ASPECT_RATIO);
-  const contentW = digitW + dpGap + dpSize;
-  const digitX = x + (width - contentW) / 2;
-  const digitY = y + padding;
+  // 2. Define the core bounding box for the '8' figure, ignoring the decimal point for padding
+  const digitW = Math.max(0, width - paddingX * 2);
+  const digitH = Math.max(0, height - paddingY * 2);
+  const digitX = x + paddingX;
+  const digitY = y + paddingY;
 
   const midY = digitY + digitH / 2;
   const hSegW = digitW - T;            // Width of horizontal segments
@@ -541,7 +540,7 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
   p.noStroke();
 
-  drawSevenSegSegments(gate.segments, x, y, width, height, GRID_SIZE, GRID_SIZE, p, highlightedSegmentIndex);
+  drawSevenSegSegments(gate.segments, x, y, width, height, p, highlightedSegmentIndex);
 }
 
 /**
@@ -556,16 +555,11 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
  * @param {Object} p - The p5 instance
  */
 function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
-  // Scale padding and thickness proportionally to the display size
-  const scale = height / (SEVEN_SEG_GRID_HEIGHT * GRID_SIZE); // ratio vs standalone display
-  const padding = GRID_SIZE * scale;
-  const thickness = GRID_SIZE * scale;
-
   // Background
   p.fill("#090808");
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
 
-  drawSevenSegSegments(displayGate.segments, x, y, width, height, padding, thickness, p);
+  drawSevenSegSegments(displayGate.segments, x, y, width, height, p);
 }
 
 

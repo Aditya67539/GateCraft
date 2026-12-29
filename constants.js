@@ -177,14 +177,17 @@ export const WAYPOINT_RADIUS = 16;
 export const HOVERED_WAYPOINT_RADIUS = 20;
 export const BUS_POINT_RADIUS = 16;
 export const BUS_BOUNDS_PADDING = 8;
-export const SEVEN_SEG_GRID_HEIGHT = 11;
+export const DISPLAY_GRID_WIDTH = 6;
+export const DISPLAY_GRID_HEIGHT = 8;
+export const DISPLAY_THICKNESS_RATIO = 1 / 11;
+export const DISPLAY_PADDING_X_RATIO = 0.20;
+export const DISPLAY_PADDING_Y_RATIO = 1 / 11;
 export const PORT_RADIUS = 11;
 export const HOVERED_PORT_RADIUS = 14;
 
 // Seven-segment display layout factors
 export const DISPLAY_DP_SIZE_FACTOR = 1;
-export const DISPLAY_DP_GAP_FACTOR = 0.5;
-export const DISPLAY_DIGIT_ASPECT_RATIO = 5 / 9;
+export const DISPLAY_DP_GAP_FACTOR = 0.125;
 export const DISPLAY_BEVEL_FACTOR = 0.5;
 export const DISPLAY_LED_GAP_FACTOR = 0.125;
 

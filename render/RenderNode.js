@@ -1,4 +1,4 @@
-import { FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_RADIUS, PRIMITIVE_GATE_DEFS } from "../constants.js";
+import { DISPLAY_GRID_HEIGHT, DISPLAY_GRID_WIDTH, FONT_SIZE, GATE_CATEGORIES, GRID_OFFSET, GRID_SIZE, PORT_RADIUS, PRIMITIVE_GATE_DEFS } from "../constants.js";
 import { createPrimitiveGate, createCompositeGate } from "../logic/gates.js";
 import { state } from "../state.js";
 
@@ -170,7 +170,7 @@ export function spawnCompositeNode(name, circuitData, mouseX, mouseY) {
 function computeSize(gate) {
   if (gate.category === GATE_CATEGORIES.PRIMITIVE) {
     if (gate.type === "seven-seg" || gate.type === "hex-display") {
-      return { width: 9 * GRID_SIZE, height: 11 * GRID_SIZE };
+      return { width: DISPLAY_GRID_WIDTH * GRID_SIZE, height: DISPLAY_GRID_HEIGHT * GRID_SIZE };
     }
     if (
       gate.type === "input" ||
@@ -196,13 +196,12 @@ function computeSize(gate) {
 
     if (gate.embeddedDisplays && gate.embeddedDisplays.length > 0) {
       // --- Embedded display sizing (supports multiple displays) ---
-      // Seven-seg standalone size: 9×GRID_SIZE wide, 11×GRID_SIZE tall
-      // Scale it down to ~70% for embedding
-      const displayScale = 0.70;
-      const displayW = Math.round(9 * GRID_SIZE * displayScale);
-      const displayH = Math.round(11 * GRID_SIZE * displayScale);
+      // Scale standalone display (~7×8 grid cells) down for embedding inside composite gates
+      const displayScale = 0.68;
+      const displayW = Math.round(DISPLAY_GRID_WIDTH * GRID_SIZE * displayScale);
+      const displayH = Math.round(DISPLAY_GRID_HEIGHT * GRID_SIZE * displayScale);
       const displayCount = gate.embeddedDisplays.length;
-      const displayGap = -16;
+      const displayGap = -10;
 
       // Label row at the top + padding around the display strip
       const labelRowH = GRID_SIZE * 1.5;
