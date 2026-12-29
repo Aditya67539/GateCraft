@@ -179,6 +179,12 @@ function computeSize(gate) {
     ) {
       return { width: 2 * GRID_SIZE, height: 2 * GRID_SIZE };
     }
+    if (
+      gate.type === "power" ||
+      gate.type === "ground"
+    ) {
+      return { width: 2 * GRID_SIZE, height: GRID_SIZE };
+    }
     if (gate.type === "Tri-state Buffer") {
       return { width: 3 * GRID_SIZE, height: 2 * GRID_SIZE };
     }
