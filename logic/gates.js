@@ -405,7 +405,10 @@ function collectDisplays(gates, positionMap) {
   for (const [id, gate] of gates) {
     if (
       gate.category === GATE_CATEGORIES.PRIMITIVE &&
-      gate.type === "seven-seg"
+      (
+        gate.type === "seven-seg" ||
+        gate.type === "hex-display"
+      )
     ) {
       const pos = positionMap ? positionMap[id] : null;
       const sortX = pos ? pos.x : 0;
