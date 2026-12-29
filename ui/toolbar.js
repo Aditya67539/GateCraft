@@ -496,7 +496,7 @@ const GATE_ICON_TYPES = new Set([
 ]);
 const COMPONENT_ICON_TYPES = new Set([
   ...GATE_ICON_TYPES,
-  "input", "output", "clock", "Tri-state Buffer", "seven-seg",
+  "input", "output", "clock", "Tri-state Buffer", "seven-seg", "hex-display",
 ]);
 
 function createSvgEl(tag, attrs = {}) {
@@ -640,7 +640,8 @@ function createIoIconSvg(type) {
     "aria-hidden": "true",
   });
 
-  if (type === "seven-seg") {
+  if (type === "seven-seg" || type === "hex-display") {
+    const isHex = type === "hex-display";
     const ys = [7.5, 13.8, 20.2, 26.5];
     const renderPorts = appendLeadsAndPorts(
       svg,
@@ -659,25 +660,42 @@ function createIoIconSvg(type) {
       rx: 3,
     }));
 
-    // 7-segment digit "3" + decimal point (mix of lit and unlit segments)
-    const segments = [
-      ["seven-seg-led", 35.2, 7, 42.7, 7],
-      ["seven-seg-led", 43.7, 8.5, 43.7, 15.5],
-      ["seven-seg-led", 43.7, 18.5, 43.7, 25.5],
-      ["seven-seg-led", 35.2, 27, 42.7, 27],
-      ["seven-seg-led-off", 34.2, 18.5, 34.2, 25.5],
-      ["seven-seg-led-off", 34.2, 8.5, 34.2, 15.5],
-      ["seven-seg-led", 35.2, 17, 42.7, 17],
+    // Shift left slightly on seven-seg to leave room for the decimal point; center on hex-display
+    const leftX = isHex ? 36.25 : 34.2;
+    const rightX = leftX + 9.5;
+    const hStart = leftX + 1;
+    const hEnd = rightX - 1;
+    const lit = isHex
+      ? [true, false, false, false, true, true, true] // "F"
+      : [true, true, true, true, false, false, true]; // "3"
+
+    const coords = [
+      [hStart, 7, hEnd, 7],
+      [rightX, 8.5, rightX, 15.5],
+      [rightX, 18.5, rightX, 25.5],
+      [hStart, 27, hEnd, 27],
+      [leftX, 18.5, leftX, 25.5],
+      [leftX, 8.5, leftX, 15.5],
+      [hStart, 17, hEnd, 17],
     ];
-    for (const [cls, x1, y1, x2, y2] of segments) {
-      svg.appendChild(createSvgEl("line", { class: cls, x1, y1, x2, y2 }));
+    coords.forEach(([x1, y1, x2, y2], i) => {
+      svg.appendChild(createSvgEl("line", {
+        class: lit[i] ? "seven-seg-led" : "seven-seg-led-off",
+        x1,
+        y1,
+        x2,
+        y2,
+      }));
+    });
+
+    if (!isHex) {
+      svg.appendChild(createSvgEl("circle", {
+        class: "seven-seg-dp",
+        cx: 47.4,
+        cy: 27,
+        r: 1.1,
+      }));
     }
-    svg.appendChild(createSvgEl("circle", {
-      class: "seven-seg-dp",
-      cx: 47.4,
-      cy: 27,
-      r: 1.1,
-    }));
 
     renderPorts();
     return svg;
