@@ -251,6 +251,7 @@ const Types = Object.freeze({
   "seven-seg": 11,
   "Tri-state Buffer": 12,
   bus: 13,
+  "hex-display": 14,
 });
 
 function encodeType(type) {
