@@ -454,7 +454,10 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
  * @param {Object} p - The p5 instance
  * @param {number|null} [highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
  */
-function drawSevenSegSegments(segments, x, y, width, height, p, highlightedSegmentIndex = null) {
+function drawSevenSegSegments(segments, x, y, width, height, p, {
+  highlightedSegmentIndex = null,
+  drawDecimalPoint = true,
+} = {}) {
   const theme = getActiveTheme();
 
   // 1. Scale padding and segment thickness proportionally to the display dimensions
@@ -518,10 +521,12 @@ function drawSevenSegSegments(segments, x, y, width, height, p, highlightedSegme
   drawHorizontalSegment(digitX + T / 2 + gap, midY - T / 2, hSegW - 2 * gap, T, bevel, colors[6], p);
 
   // 7: Decimal Point
-  p.fill(colors[7]);
-  const dpCenterX = digitX + digitW + dpGap + dpSize / 2;
-  const dpCenterY = digitY + digitH - dpSize / 2;
-  p.circle(dpCenterX, dpCenterY, dpSize);
+  if (drawDecimalPoint) {
+    p.fill(colors[7]);
+    const dpCenterX = digitX + digitW + dpGap + dpSize / 2;
+    const dpCenterY = digitY + digitH - dpSize / 2;
+    p.circle(dpCenterX, dpCenterY, dpSize);
+  }
 }
 
 /**
@@ -540,7 +545,10 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
   p.noStroke();
 
-  drawSevenSegSegments(gate.segments, x, y, width, height, p, highlightedSegmentIndex);
+  drawSevenSegSegments(gate.segments, x, y, width, height, p, {
+    highlightedSegmentIndex,
+    drawDecimalPoint: gate.hasDecimalPoint,
+  });
 }
 
 /**
@@ -559,7 +567,9 @@ function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
   p.fill("#090808");
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
 
-  drawSevenSegSegments(displayGate.segments, x, y, width, height, p);
+  drawSevenSegSegments(displayGate.segments, x, y, width, height, p, {
+    drawDecimalPoint: displayGate.hasDecimalPoint,
+  });
 }
 
 

@@ -232,11 +232,12 @@ export class CompositeGate extends ConnectableGate {
 }
 
 class SegmentDisplay extends ConnectableGate {
-  constructor(type) {
+  constructor(type, hasDecimalPoint) {
     super();
     this.id = Logic.nextId++;
     this.category = GATE_CATEGORIES.PRIMITIVE;
     this.type = type;
+    this.hasDecimalPoint = hasDecimalPoint;
     this.inputCount  = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
     this.outputCount = PRIMITIVE_GATE_DEFS[this.type].outputs.length;
     this.inputs = new Array(this.inputCount).fill(undefined);
@@ -283,7 +284,7 @@ export function updateHexDisplaySegments(display, value) {
 
 export class SevenSegmentDisplay extends SegmentDisplay {
   constructor() {
-    super("seven-seg");
+    super("seven-seg", true);
   }
 
   evaluate() {
@@ -297,7 +298,7 @@ export class SevenSegmentDisplay extends SegmentDisplay {
 
 export class HexDisplay extends SegmentDisplay {
   constructor() {
-    super("hex-display");
+    super("hex-display", false);
   }
 
   evaluate() {
