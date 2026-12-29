@@ -444,7 +444,7 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
 }
 
 /**
- * Draws the 7 digit segments and bottom-right decimal point inside a display area.
+ * Draws the 7 digit segments and optional bottom-right decimal point inside a display area.
  *
  * @param {Array<number>} segments - Signal values for segments 0-7 (a-g, dp)
  * @param {number} x - Top-left x of the display bezel
@@ -452,7 +452,9 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
  * @param {number} width - Width of the display bezel
  * @param {number} height - Height of the display bezel
  * @param {Object} p - The p5 instance
- * @param {number|null} [highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
+ * @param {Object} [options={}] - Optional rendering settings
+ * @param {number|null} [options.highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
+ * @param {boolean} [options.drawDecimalPoint=true] - Whether to render the bottom-right decimal point segment
  */
 function drawSevenSegSegments(segments, x, y, width, height, p, {
   highlightedSegmentIndex = null,
