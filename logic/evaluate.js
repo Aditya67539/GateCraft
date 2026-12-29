@@ -725,7 +725,7 @@ export function evaluateWasm(circuit, acc, typedArrays) {
           const value = getHexValue(gate);
 
           if (value === null) gate.segments.fill(X);
-          else if (value?.error) this.segments.fill(E);
+          else if (value?.error) gate.segments.fill(E);
           else updateHexDisplaySegments(gate, value);
         }
       }
