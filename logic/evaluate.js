@@ -45,6 +45,17 @@ export function evaluateAll(circuit, seedAll = false) {
       }
       currentDelta.add(wire.to.id);
     }
+
+    // 0-input or disconnected composite gates have no inbound wires to trigger
+    // them via wire destinations, but can still drive outputs from internal sources.
+    for (const gate of gateMap.values()) {
+      if (
+        gate.category === GATE_CATEGORIES.COMPOSITE &&
+        (gate.inputCount === 0 || gate.hasNoInputsConnected())
+      ) {
+        currentDelta.add(gate.id);
+      }
+    }
   } else {
     // Seed inputs and clocks if their state is changed
     for (const wire of wires) {
@@ -159,7 +170,10 @@ export function evaluateOnce(circuit) {
       gate.category === GATE_CATEGORIES.PRIMITIVE &&
       gate.isSource
     ) continue;
-    if (gate.hasNoInputsConnected()) continue;
+    if (
+      gate.category === GATE_CATEGORIES.PRIMITIVE &&
+      gate.hasNoInputsConnected()
+    ) continue;
     const result = gate.evaluate();
     if (!result.ok) {
       console.error(result.error);
