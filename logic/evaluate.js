@@ -240,6 +240,8 @@ const Types = Object.freeze({
   "Tri-state Buffer": 12,
   bus: 13,
   "hex-display": 14,
+  power: 15,
+  ground: 16,
 });
 
 function encodeType(type) {
