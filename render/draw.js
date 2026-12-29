@@ -15,10 +15,11 @@ import {
   WAYPOINT_RADIUS,
   BUS_POINT_RADIUS,
   BUS_BOUNDS_PADDING,
-  SEVEN_SEG_GRID_HEIGHT,
+  DISPLAY_THICKNESS_RATIO,
+  DISPLAY_PADDING_X_RATIO,
+  DISPLAY_PADDING_Y_RATIO,
   DISPLAY_DP_SIZE_FACTOR,
   DISPLAY_DP_GAP_FACTOR,
-  DISPLAY_DIGIT_ASPECT_RATIO,
   DISPLAY_BEVEL_FACTOR,
   DISPLAY_LED_GAP_FACTOR,
   TOOLTIP_FONT_SIZE,
@@ -139,7 +140,10 @@ export function drawGate(node, p, theme, options = {}) {
 
   if (
     node.gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    node.gate.type === "seven-seg"
+    (
+      node.gate.type === "seven-seg" ||
+      node.gate.type === "hex-display"
+    )
   ) {
     const segmentIndex = interactionBlocked ? null : highlightedSegmentIndex
     drawDisplay(node, p, segmentIndex);
@@ -440,42 +444,45 @@ function drawVerticalSegment(x, y, height, thickness, bevel, color, p) {
 }
 
 /**
- * Draws the 7 digit segments and bottom-right decimal point inside a display area.
+ * Draws the 7 digit segments and optional bottom-right decimal point inside a display area.
  *
- * @param {Array<number>} output - Signal values for segments 0-7 (a-g, dp)
+ * @param {Array<number>} segments - Signal values for segments 0-7 (a-g, dp)
  * @param {number} x - Top-left x of the display bezel
  * @param {number} y - Top-left y of the display bezel
  * @param {number} width - Width of the display bezel
  * @param {number} height - Height of the display bezel
- * @param {number} padding - Inner vertical padding
- * @param {number} thickness - Segment thickness
  * @param {Object} p - The p5 instance
- * @param {number|null} [highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
+ * @param {Object} [options={}] - Optional rendering settings
+ * @param {number|null} [options.highlightedSegmentIndex=null] - Segment index (0-7) to dim when hovering its unknown input port
+ * @param {boolean} [options.drawDecimalPoint=true] - Whether to render the bottom-right decimal point segment
  */
-function drawSevenSegSegments(output, x, y, width, height, padding, thickness, p, highlightedSegmentIndex = null) {
+function drawSevenSegSegments(segments, x, y, width, height, p, {
+  highlightedSegmentIndex = null,
+  drawDecimalPoint = true,
+} = {}) {
   const theme = getActiveTheme();
 
-  // 1. Setup interlocking geometry variables
-  const T = thickness;
+  // 1. Scale padding and segment thickness proportionally to the display dimensions
+  const paddingX = width * DISPLAY_PADDING_X_RATIO;
+  const paddingY = height * DISPLAY_PADDING_Y_RATIO;
+  const T = height * DISPLAY_THICKNESS_RATIO;
   const bevel = T * DISPLAY_BEVEL_FACTOR;
   const gap = T * DISPLAY_LED_GAP_FACTOR; // Creates the tiny separation between LEDs
 
   const dpSize = T * DISPLAY_DP_SIZE_FACTOR;
   const dpGap = T * DISPLAY_DP_GAP_FACTOR;
 
-  // 2. Define the core bounding box for the '8' figure + bottom-right decimal point
-  const digitH = height - padding * 2;
-  const maxDigitW = width - padding * 2 - dpSize - dpGap;
-  const digitW = Math.min(maxDigitW, digitH * DISPLAY_DIGIT_ASPECT_RATIO);
-  const contentW = digitW + dpGap + dpSize;
-  const digitX = x + (width - contentW) / 2;
-  const digitY = y + padding;
+  // 2. Define the core bounding box for the '8' figure, ignoring the decimal point for padding
+  const digitW = Math.max(0, width - paddingX * 2);
+  const digitH = Math.max(0, height - paddingY * 2);
+  const digitX = x + paddingX;
+  const digitY = y + paddingY;
 
   const midY = digitY + digitH / 2;
   const hSegW = digitW - T;            // Width of horizontal segments
   const vSegH = digitH / 2 - T / 2;    // Height of vertical segments
 
-  const colors = output.map(segment => {
+  const colors = segments.map(segment => {
     if (segment === 0 || segment === 3) return "#2a1a1a";
     const stateKey = SIGNAL_MAP[segment]?.key || "x";
     return theme.gates.output[stateKey].hex;
@@ -516,10 +523,12 @@ function drawSevenSegSegments(output, x, y, width, height, padding, thickness, p
   drawHorizontalSegment(digitX + T / 2 + gap, midY - T / 2, hSegW - 2 * gap, T, bevel, colors[6], p);
 
   // 7: Decimal Point
-  p.fill(colors[7]);
-  const dpCenterX = digitX + digitW + dpGap + dpSize / 2;
-  const dpCenterY = digitY + digitH - dpSize / 2;
-  p.circle(dpCenterX, dpCenterY, dpSize);
+  if (drawDecimalPoint) {
+    p.fill(colors[7]);
+    const dpCenterX = digitX + digitW + dpGap + dpSize / 2;
+    const dpCenterY = digitY + digitH - dpSize / 2;
+    p.circle(dpCenterX, dpCenterY, dpSize);
+  }
 }
 
 /**
@@ -538,7 +547,10 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
   p.noStroke();
 
-  drawSevenSegSegments(gate.output, x, y, width, height, GRID_SIZE, GRID_SIZE, p, highlightedSegmentIndex);
+  drawSevenSegSegments(gate.segments, x, y, width, height, p, {
+    highlightedSegmentIndex,
+    drawDecimalPoint: gate.hasDecimalPoint,
+  });
 }
 
 /**
@@ -553,16 +565,13 @@ function drawDisplay(renderNode, p, highlightedSegmentIndex = null) {
  * @param {Object} p - The p5 instance
  */
 function drawEmbeddedDisplay(displayGate, x, y, width, height, p) {
-  // Scale padding and thickness proportionally to the display size
-  const scale = height / (SEVEN_SEG_GRID_HEIGHT * GRID_SIZE); // ratio vs standalone display
-  const padding = GRID_SIZE * scale;
-  const thickness = GRID_SIZE * scale;
-
   // Background
   p.fill("#090808");
   p.rect(x, y, width, height, DISPLAY_CORNER_RADIUS);
 
-  drawSevenSegSegments(displayGate.output, x, y, width, height, padding, thickness, p);
+  drawSevenSegSegments(displayGate.segments, x, y, width, height, p, {
+    drawDecimalPoint: displayGate.hasDecimalPoint,
+  });
 }
 
 

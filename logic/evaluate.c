@@ -192,6 +192,10 @@ uint8_t evaluateGate(uint8_t type, uint8_t *inputs, uint8_t inputCount) {
             output = busPair(output, inputs[i]);
         }
         break;
+    // Hex Display
+    case 14:
+        output = 0;
+        break;
     default:
         break;
     }

@@ -1,6 +1,6 @@
 import { Wire } from "./wire.js";
 import { evaluateAll } from "./evaluate.js";
-import { GATE_CATEGORIES, PRIMITIVE_GATE_DEFS, SIGNAL } from "../constants.js";
+import { GATE_CATEGORIES, PRIMITIVE_GATE_DEFS, SEGMENT_COUNT, SIGNAL } from "../constants.js";
 
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
@@ -231,23 +231,81 @@ export class CompositeGate extends ConnectableGate {
   }
 }
 
-export class SevenSegmentDisplay extends ConnectableGate {
-  constructor() {
+class SegmentDisplay extends ConnectableGate {
+  constructor(type, hasDecimalPoint) {
     super();
     this.id = Logic.nextId++;
     this.category = GATE_CATEGORIES.PRIMITIVE;
-    this.type = "seven-seg";
-    this.inputCount = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
+    this.type = type;
+    this.hasDecimalPoint = hasDecimalPoint;
+    this.inputCount  = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
     this.outputCount = PRIMITIVE_GATE_DEFS[this.type].outputs.length;
     this.inputs = new Array(this.inputCount).fill(undefined);
-    this.output = new Array(this.inputCount).fill(X);
-    this.tempOutput = new Array(this.inputCount).fill(X);
+    this.output = X;
+    this.tempOutput = X;
+    this.segments = new Array(SEGMENT_COUNT).fill(X);
+  }
+}
+
+
+// bit 0 = segment a, bit 6 = segment g
+const HEX_FONT = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07,
+                  0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71];
+
+
+export function updateSevenSegDisplaySegments(display) {
+  for (let i = 0; i < SEGMENT_COUNT; i++) {
+    display.segments[i] = display.inputs[i]?.signal ?? X;
+  }
+}
+
+export function getHexValue(display) {
+  let value = 0;
+  let hasUnknown = false;
+  for (let i = 0; i < display.inputCount; i++) {
+    const signal = display.inputs[i]?.signal ?? X;
+
+    if (signal === E) {
+      return { error: true };
+    }
+    if (signal !== LOW && signal !== HIGH) {
+      hasUnknown = true;
+    }
+
+    if (signal === HIGH) value |= 1 << i;
+  }
+  return hasUnknown ? null : value;
+}
+
+export function updateHexDisplaySegments(display, value) {
+  for (let i = 0; i < SEGMENT_COUNT; i++) {
+    display.segments[i] = (HEX_FONT[value] >> i) & 1 ? HIGH : LOW;
+  }
+}
+
+export class SevenSegmentDisplay extends SegmentDisplay {
+  constructor() {
+    super("seven-seg", true);
   }
 
   evaluate() {
-    for (let i = 0; i < this.inputCount; i++) {
-      this.tempOutput[i] = this.inputs[i]?.signal ?? X;
-    }
+    updateSevenSegDisplaySegments(this);
+    return { ok: true, output: this.tempOutput };
+  }
+}
+
+export class HexDisplay extends SegmentDisplay {
+  constructor() {
+    super("hex-display", false);
+  }
+
+  evaluate() {
+    const value = getHexValue(this);
+
+    if (value === null) this.segments.fill(X);
+    else if (value?.error) this.segments.fill(E);
+    else updateHexDisplaySegments(this, value);
+
     return { ok: true, output: this.tempOutput };
   }
 }
@@ -306,6 +364,8 @@ export function createPrimitiveGate(type) {
     ? new Clock()
     : type === "seven-seg"
     ? new SevenSegmentDisplay()
+    : type === "hex-display"
+    ? new HexDisplay()
     : type === "Tri-state Buffer"
     ? new TriStateBuffer()
     : type === "bus"
@@ -343,7 +403,10 @@ function collectDisplays(gates, positionMap) {
   for (const [id, gate] of gates) {
     if (
       gate.category === GATE_CATEGORIES.PRIMITIVE &&
-      gate.type === "seven-seg"
+      (
+        gate.type === "seven-seg" ||
+        gate.type === "hex-display"
+      )
     ) {
       const pos = positionMap ? positionMap[id] : null;
       const sortX = pos ? pos.x : 0;

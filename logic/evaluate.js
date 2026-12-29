@@ -1,5 +1,10 @@
-import { GATE_CATEGORIES, SIGNAL } from '../constants.js';
+import { GATE_CATEGORIES, SEGMENT_COUNT, SIGNAL } from '../constants.js';
 import { showToast } from '../ui/toast.js';
+import {
+  getHexValue,
+  updateSevenSegDisplaySegments,
+  updateHexDisplaySegments
+} from './gates.js';
 import { wasmInstance, wasmMemory } from './wasmCore.js';
 
 const { LOW, HIGH, X, Z, E } = SIGNAL;
@@ -31,10 +36,7 @@ export function evaluateAll(circuit, seedAll = false) {
   if (seedAll) {
     for (const wire of wires) {
       const signal = (
-        (
-          wire.from.category === GATE_CATEGORIES.COMPOSITE ||
-          wire.from.type === "seven-seg"
-        ) &&
+        wire.from.category === GATE_CATEGORIES.COMPOSITE &&
         Array.isArray(wire.from.output)
       ) ? wire.from.output[wire.fromOutputIndex]
         : wire.from.output;
@@ -181,10 +183,7 @@ export function evaluateOnce(circuit) {
       if (wire.from.id !== gate.id) continue;
 
       const signal = (
-        (
-          gate.category === GATE_CATEGORIES.COMPOSITE ||
-          gate.type === "seven-seg"
-        ) && 
+        gate.category === GATE_CATEGORIES.COMPOSITE &&
         Array.isArray(gate.output)
       ) ? gate.output[wire.fromOutputIndex]
         : gate.output;
@@ -252,6 +251,7 @@ const Types = Object.freeze({
   "seven-seg": 11,
   "Tri-state Buffer": 12,
   bus: 13,
+  "hex-display": 14,
 });
 
 function encodeType(type) {
@@ -630,7 +630,7 @@ export function buildTypedArrays(acc) {
           acc.inputGates.push(gate);
           acc.inputOffsets.push(acc.outputOffset[entry]);
         }
-      } else if (gate.type === "seven-seg") {
+      } else if (gate.type === "seven-seg" || gate.type === "hex-display") {
         acc.displayGates.push(gate);
       } else {
         acc.syncGates.push(gate);
@@ -720,8 +720,14 @@ export function evaluateWasm(circuit, acc, typedArrays) {
     if (acc.displayGates) {
       for (let i = 0; i < acc.displayGates.length; i++) {
         const gate = acc.displayGates[i];
-        for (let j = 0; j < gate.inputCount; j++) {
-          gate.output[j] = gate.inputs[j] ? gate.inputs[j].signal : X;
+        if (gate.type === "seven-seg") {
+          updateSevenSegDisplaySegments(gate);
+        } else if (gate.type === "hex-display") {
+          const value = getHexValue(gate);
+
+          if (value === null) gate.segments.fill(X);
+          else if (value?.error) gate.segments.fill(E);
+          else updateHexDisplaySegments(gate, value);
         }
       }
     }
