@@ -261,6 +261,7 @@ export function updateSevenSegDisplaySegments(display) {
 
 export function getHexValue(display) {
   let value = 0;
+  let hasUnknown = false;
   for (let i = 0; i < display.inputCount; i++) {
     const signal = display.inputs[i]?.signal ?? X;
 
@@ -268,12 +269,12 @@ export function getHexValue(display) {
       return { error: true };
     }
     if (signal !== LOW && signal !== HIGH) {
-      return null;
+      hasUnknown = true;
     }
 
     if (signal === HIGH) value |= 1 << i;
   }
-  return value;
+  return hasUnknown ? null : value;
 }
 
 export function updateHexDisplaySegments(display, value) {
