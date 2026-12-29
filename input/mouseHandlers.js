@@ -428,7 +428,7 @@ export function registerMouseHandlers(p, circuit, renderNodes, wires, busNodes, 
       if (
         state.interaction.target &&
         state.interaction.target.gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        state.interaction.target.gate.type === "input"
+        state.interaction.target.gate.isPin
       ) {
         const signal = state.interaction.target.gate.output === LOW ? HIGH : LOW;
         state.interaction.target.gate.setValue(signal);
@@ -499,7 +499,7 @@ function findNearOutput(mx, my, renderNodes) {
 function findNearInput(mx, my, renderNodes) {
   for (const node of renderNodes) {
     const gate = node.gate;
-    if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.type === "input") continue;
+    if (gate.category === GATE_CATEGORIES.PRIMITIVE && gate.isSource) continue;
     const hit = findClosestPort(
       mx, my,
       gate.inputCount,

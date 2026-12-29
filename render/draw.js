@@ -177,10 +177,7 @@ export function drawGate(node, p, theme, options = {}) {
   let useGradient = false;
   if (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    (
-      gate.type === "input" ||
-      gate.type === "clock"
-    )
+    gate.isSource
   ) {
     color = theme.gates.input[stateKey].hex;
   } else if (
@@ -269,7 +266,7 @@ export function drawGate(node, p, theme, options = {}) {
   const isIOnode = (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
     (
-      gate.type === "input" ||
+      gate.isPin ||
       gate.type === "output"
     )
   );
@@ -675,10 +672,7 @@ function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
   const gate = renderNode.gate;
   if (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    (
-      gate.type === "input" ||
-      gate.type === "clock"
-    )
+    gate.isSource
   ) return;
 
   drawPorts(
@@ -939,6 +933,7 @@ const pathCache = new Map();
 
 const GATE_SHAPE_TYPES = new Set([
   "and", "or", "not", "nor", "nand", "xor", "xnor", "Tri-state Buffer",
+  "power", "ground",
 ]);
 
 const CURVED_BACK_GATE_TYPES = new Set([
@@ -1012,6 +1007,36 @@ function addTriangleBody(path, tipX, h) {
   path.closePath();
 }
 
+function addPowerBody(path, w, h) {
+  path.moveTo(w / 2, 0);
+  path.lineTo(w, h);
+  path.lineTo(0, h);
+  path.closePath();
+}
+
+function addPillBar(path, cx, cy, barW, barH) {
+  const r = barH / 2;
+  const left = cx - barW / 2 + r;
+  const right = cx + barW / 2 - r;
+
+  path.moveTo(left, cy - r);
+  path.lineTo(right, cy - r);
+  path.arc(right, cy, r, -Math.PI / 2, Math.PI / 2);
+  path.lineTo(left, cy + r);
+  path.arc(left, cy, r, Math.PI / 2, -Math.PI / 2);
+  path.closePath();
+}
+
+function addGroundBody(path, w, h) {
+  const barH = Math.min(4, h * 0.22);
+  const cx = w / 2;
+  const r = barH / 2;
+
+  addPillBar(path, cx, r, w, barH);
+  addPillBar(path, cx, h / 2, w * 0.65, barH);
+  addPillBar(path, cx, h - r, w * 0.35, barH);
+}
+
 function addXorTailArc(path, h, backCtrlX) {
   // Trace forward and back so ctx.fill(path) encloses zero area on the open arc.
   path.moveTo(0, 0);
@@ -1038,6 +1063,12 @@ function buildGatePath(type, w, h) {
       break;
     case "Tri-state Buffer":
       addTriangleBody(path, w, h);
+      break;
+    case "power":
+      addPowerBody(path, w, h);
+      break;
+    case "ground":
+      addGroundBody(path, w, h);
       break;
     case "nor":
       addOrBody(path, 0, w - bubbleR * 2, h, backCtrlX);

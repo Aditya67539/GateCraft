@@ -536,8 +536,13 @@ body {
   stroke-width: 1.1;
 }
 
-.gate-card-icon .io-input-body {
+.gate-card-icon .io-input-body,
+.gate-card-icon .io-ground-body {
   fill: var(--theme-gates-input-low, #003d1e);
+}
+
+.gate-card-icon .io-power-body {
+  fill: var(--theme-gates-input-high, #00e676);
 }
 
 .gate-card-icon .io-output-body {

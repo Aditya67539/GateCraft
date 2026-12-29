@@ -203,6 +203,11 @@ uint8_t evaluateGate(uint8_t type, uint8_t *inputs, uint8_t inputCount) {
 }
 
 
+static inline int isSourceType(uint8_t type) {
+    return type == 0 || type == 1 || type == 15 || type == 16;
+}
+
+
 int evaluateFlat() {
     int currentCount = 0;
     int nextCount = 0;
@@ -211,7 +216,7 @@ int evaluateFlat() {
 
     for (int i = 0; i < wireCount; i++) {
         const uint8_t gateType = gateTypes[wireFrom[i]];
-        if (gateType == 0 || gateType == 1) {
+        if (isSourceType(gateType)) {
             if (allOutputs[outputOffset[wireFrom[i]]] != wireSignal[i]) {
                 wireSignal[i] = allOutputs[outputOffset[wireFrom[i]]];
                 currentDelta[currentCount++] = wireTo[i];
@@ -226,7 +231,7 @@ int evaluateFlat() {
     while (currentCount > 0 && iterations < 100) {
         const uint16_t gateIndex = currentDelta[--currentCount];
 
-        if (gateTypes[gateIndex] == 0 || gateTypes[gateIndex] == 1) {
+        if (isSourceType(gateTypes[gateIndex])) {
             uint8_t newVal = allOutputs[outputOffset[gateIndex]];
             
             // O(1) Fanin lookup

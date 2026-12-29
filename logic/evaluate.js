@@ -45,16 +45,24 @@ export function evaluateAll(circuit, seedAll = false) {
       }
       currentDelta.add(wire.to.id);
     }
+
+    // 0-input or disconnected composite gates have no inbound wires to trigger
+    // them via wire destinations, but can still drive outputs from internal sources.
+    for (const gate of gateMap.values()) {
+      if (
+        gate.category === GATE_CATEGORIES.COMPOSITE &&
+        (gate.inputCount === 0 || gate.hasNoInputsConnected())
+      ) {
+        currentDelta.add(gate.id);
+      }
+    }
   } else {
     // Seed inputs and clocks if their state is changed
     for (const wire of wires) {
       const from = wire.from;
       if (
         from.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          from.type === "input" ||
-          from.type === "clock"
-        )
+        from.isSource
       ) {
         const newSignal = from.output;
         if (wire.signal !== newSignal) {
@@ -77,10 +85,7 @@ export function evaluateAll(circuit, seedAll = false) {
       !gate ||
       (
         gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          gate.type === "input" ||
-          gate.type === "clock"
-        )
+        gate.isSource
       )
     ) continue;
 
@@ -153,10 +158,7 @@ export function evaluateOnce(circuit) {
     const from = wire.from;
     if (
       from.category === GATE_CATEGORIES.PRIMITIVE &&
-      (
-        from.type === "input" ||
-        from.type === "clock"
-      )
+      from.isSource
     ) {
       wire.signal = from.output;
     }
@@ -166,12 +168,12 @@ export function evaluateOnce(circuit) {
   for (const gate of gates) {
     if (
       gate.category === GATE_CATEGORIES.PRIMITIVE &&
-      (
-        gate.type === "input" ||
-        gate.type === "clock"
-      )
+      gate.isSource
     ) continue;
-    if (gate.hasNoInputsConnected()) continue;
+    if (
+      gate.category === GATE_CATEGORIES.PRIMITIVE &&
+      gate.hasNoInputsConnected()
+    ) continue;
     const result = gate.evaluate();
     if (!result.ok) {
       console.error(result.error);
@@ -252,6 +254,8 @@ const Types = Object.freeze({
   "Tri-state Buffer": 12,
   bus: 13,
   "hex-display": 14,
+  power: 15,
+  ground: 16,
 });
 
 function encodeType(type) {
@@ -428,8 +432,7 @@ export function flatten(circuit, acc, inputOrder = [], outputOrder = [], gateCou
   for (const gate of circuit.getGates()) {
     if (
       gate.category === GATE_CATEGORIES.COMPOSITE ||
-      gate.type === "input" ||
-      gate.type === "clock"
+      gate.isSource
     ) continue;
     const expectedCount = gate.inputCount || 0;
     if (expectedCount === 0) continue;
@@ -624,7 +627,7 @@ export function buildTypedArrays(acc) {
 
   for (const [gate, entry] of acc.gateMap.entries()) {
     if (gate.category === GATE_CATEGORIES.PRIMITIVE) {
-      if (gate.type === "input" || gate.type === "clock") {
+      if (gate.isSource) {
         const faninWires = acc.fanin.get(entry);
         if (!faninWires || faninWires.length === 0) {
           acc.inputGates.push(gate);
@@ -679,10 +682,7 @@ export function evaluateWasm(circuit, acc, typedArrays) {
     for (const [gate, entry] of acc.gateMap.entries()) {
       if (
         gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          gate.type === "input" ||
-          gate.type === "clock"
-        )
+        gate.isSource
       ) {
         allOutputs[outputOffset[entry]] = gate.output;
       }

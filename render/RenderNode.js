@@ -173,11 +173,17 @@ function computeSize(gate) {
       return { width: DISPLAY_GRID_WIDTH * GRID_SIZE, height: DISPLAY_GRID_HEIGHT * GRID_SIZE };
     }
     if (
-      gate.type === "input" ||
+      gate.isPin ||
       gate.type === "output" ||
       gate.type === "clock"
     ) {
       return { width: 2 * GRID_SIZE, height: 2 * GRID_SIZE };
+    }
+    if (
+      gate.type === "power" ||
+      gate.type === "ground"
+    ) {
+      return { width: 2 * GRID_SIZE, height: GRID_SIZE };
     }
     if (gate.type === "Tri-state Buffer") {
       return { width: 3 * GRID_SIZE, height: 2 * GRID_SIZE };
