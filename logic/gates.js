@@ -12,35 +12,46 @@ class Logic {
   static nextId = 1;
 }
 
-export class Input {
-  constructor() {
+export class Source {
+  constructor(type, initialValue = LOW, isPin = false) {
     this.id = Logic.nextId++;
     this.category = GATE_CATEGORIES.PRIMITIVE;
-    this.type = "input";
+    this.type = type;
+    this.inputCount  = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
     this.outputCount = PRIMITIVE_GATE_DEFS[this.type].outputs.length;
-    this.inputCount = PRIMITIVE_GATE_DEFS[this.type].inputs.length;
-    this.output = LOW;
+    this.output = initialValue;
+    this.isSource = true;
+    this.isPin = isPin;
+  }
+
+  evaluate() {
+    return { ok: true, output: this.output };
+  }
+}
+
+export class Input extends Source {
+  constructor() {
+    super("input", LOW, true);
+  }
+
+  setValue(newValue) {
+    this.output = newValue;
+  }
+}
+
+export class Clock extends Source {
+  constructor() {
+    super("clock");
+    this.intervalId = null;
   }
 
   setValue(newValue) {
     this.output = newValue;
   }
 
-  evaluate() {
-    return { ok: true, output: this.output }; 
-  }
-}
-
-export class Clock extends Input {
-  constructor() {
-    super();
-    this.type = "clock";
-    this.intervalId = null;
-  }
-
   tick() {
     const signal = this.output === LOW ? HIGH : LOW;
-    super.setValue(signal);
+    this.setValue(signal);
   }
 }
 
