@@ -288,9 +288,6 @@ export class SevenSegmentDisplay extends SegmentDisplay {
   }
 
   evaluate() {
-    for (let i = 0; i < this.inputCount; i++) {
-      this.segments[i] = this.inputs[i]?.signal ?? X;
-    }
     updateSevenSegDisplaySegments(this);
     return { ok: true, output: this.tempOutput };
   }
