@@ -96,14 +96,14 @@ export const PRIMITIVE_GATE_DEFS = deepFreeze({
   power: {
     inputs: [],
     outputs: [
-      { side: "right" },
+      { side: "bottom" },
     ],
   },
 
   ground: {
     inputs: [],
     outputs: [
-      { side: "right" },
+      { side: "top" },
     ],
   },
 
