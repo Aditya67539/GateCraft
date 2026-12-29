@@ -51,10 +51,7 @@ export function evaluateAll(circuit, seedAll = false) {
       const from = wire.from;
       if (
         from.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          from.type === "input" ||
-          from.type === "clock"
-        )
+        from.isSource
       ) {
         const newSignal = from.output;
         if (wire.signal !== newSignal) {
@@ -77,10 +74,7 @@ export function evaluateAll(circuit, seedAll = false) {
       !gate ||
       (
         gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          gate.type === "input" ||
-          gate.type === "clock"
-        )
+        gate.isSource
       )
     ) continue;
 
@@ -153,10 +147,7 @@ export function evaluateOnce(circuit) {
     const from = wire.from;
     if (
       from.category === GATE_CATEGORIES.PRIMITIVE &&
-      (
-        from.type === "input" ||
-        from.type === "clock"
-      )
+      from.isSource
     ) {
       wire.signal = from.output;
     }
@@ -166,10 +157,7 @@ export function evaluateOnce(circuit) {
   for (const gate of gates) {
     if (
       gate.category === GATE_CATEGORIES.PRIMITIVE &&
-      (
-        gate.type === "input" ||
-        gate.type === "clock"
-      )
+      gate.isSource
     ) continue;
     if (gate.hasNoInputsConnected()) continue;
     const result = gate.evaluate();
@@ -428,8 +416,7 @@ export function flatten(circuit, acc, inputOrder = [], outputOrder = [], gateCou
   for (const gate of circuit.getGates()) {
     if (
       gate.category === GATE_CATEGORIES.COMPOSITE ||
-      gate.type === "input" ||
-      gate.type === "clock"
+      gate.isSource
     ) continue;
     const expectedCount = gate.inputCount || 0;
     if (expectedCount === 0) continue;
@@ -624,7 +611,7 @@ export function buildTypedArrays(acc) {
 
   for (const [gate, entry] of acc.gateMap.entries()) {
     if (gate.category === GATE_CATEGORIES.PRIMITIVE) {
-      if (gate.type === "input" || gate.type === "clock") {
+      if (gate.isSource) {
         const faninWires = acc.fanin.get(entry);
         if (!faninWires || faninWires.length === 0) {
           acc.inputGates.push(gate);
@@ -679,10 +666,7 @@ export function evaluateWasm(circuit, acc, typedArrays) {
     for (const [gate, entry] of acc.gateMap.entries()) {
       if (
         gate.category === GATE_CATEGORIES.PRIMITIVE &&
-        (
-          gate.type === "input" ||
-          gate.type === "clock"
-        )
+        gate.isSource
       ) {
         allOutputs[outputOffset[entry]] = gate.output;
       }

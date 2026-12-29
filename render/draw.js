@@ -177,10 +177,7 @@ export function drawGate(node, p, theme, options = {}) {
   let useGradient = false;
   if (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    (
-      gate.type === "input" ||
-      gate.type === "clock"
-    )
+    gate.isSource
   ) {
     color = theme.gates.input[stateKey].hex;
   } else if (
@@ -269,7 +266,7 @@ export function drawGate(node, p, theme, options = {}) {
   const isIOnode = (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
     (
-      gate.type === "input" ||
+      gate.isPin ||
       gate.type === "output"
     )
   );
@@ -675,10 +672,7 @@ function drawInputPort(renderNode, theme, p, highlightedPortIndex = null) {
   const gate = renderNode.gate;
   if (
     gate.category === GATE_CATEGORIES.PRIMITIVE &&
-    (
-      gate.type === "input" ||
-      gate.type === "clock"
-    )
+    gate.isSource
   ) return;
 
   drawPorts(

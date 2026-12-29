@@ -173,7 +173,7 @@ function computeSize(gate) {
       return { width: DISPLAY_GRID_WIDTH * GRID_SIZE, height: DISPLAY_GRID_HEIGHT * GRID_SIZE };
     }
     if (
-      gate.type === "input" ||
+      gate.isPin ||
       gate.type === "output" ||
       gate.type === "clock"
     ) {
