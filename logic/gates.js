@@ -369,6 +369,10 @@ export class Bus {
 export function createPrimitiveGate(type) {
   return type === "input"
     ? new Input()
+    : type === "power"
+    ? new Source("power", HIGH)
+    : type === "ground"
+    ? new Source("ground")
     : type === "output"
     ? new Output()
     : type === "clock"
