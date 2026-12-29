@@ -496,7 +496,7 @@ const GATE_ICON_TYPES = new Set([
 ]);
 const COMPONENT_ICON_TYPES = new Set([
   ...GATE_ICON_TYPES,
-  "input", "output", "clock", "Tri-state Buffer", "seven-seg", "hex-display",
+  "input", "power", "ground", "output", "clock", "Tri-state Buffer", "seven-seg", "hex-display",
 ]);
 
 function createSvgEl(tag, attrs = {}) {
@@ -721,6 +721,43 @@ function createIoIconSvg(type) {
       d: "M20 11 L52 21 L20 31 Z",
       fill: `url(#${gradId})`,
     }));
+    renderPorts();
+    return svg;
+  }
+
+  if (type === "power" || type === "ground") {
+    const cx = 36;
+    const isPower = type === "power";
+    const leads = isPower ? [[cx, 18, cx, 29]] : [[cx, 5, cx, 16]];
+    const ports = isPower ? [[cx, 29]] : [[cx, 5]];
+    const renderPorts = appendLeadsAndPorts(svg, leads, ports);
+
+    if (isPower) {
+      svg.appendChild(createSvgEl("path", {
+        class: "gate-body io-power-body",
+        d: "M36 4 L50 18 L22 18 Z",
+      }));
+    } else {
+      const barH = 2.8;
+      const bodyW = 28;
+      const bars = [
+        { width: bodyW, y: 16 },
+        { width: bodyW * 0.65, y: 21.6 },
+        { width: bodyW * 0.35, y: 27.2 },
+      ];
+      for (const { width, y } of bars) {
+        svg.appendChild(createSvgEl("rect", {
+          class: "gate-body io-ground-body",
+          x: (cx - width / 2).toFixed(2),
+          y,
+          width: width.toFixed(2),
+          height: barH,
+          rx: barH / 2,
+          ry: barH / 2,
+        }));
+      }
+    }
+
     renderPorts();
     return svg;
   }
